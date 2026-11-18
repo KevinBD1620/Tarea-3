@@ -9,8 +9,8 @@ para que el cliente consulte sus estados de cuenta y movimientos.
 ```
 sql/    Scripts de la base de datos (tablas, trigger, SPs)
 XML/    Datos de entrada: catálogos y operaciones de la simulación
-api/    API Node/Express que llama a los SPs del portal
-web/    Portal web (Vite)
+api/    API en Python (FastAPI) que llama a los SPs del portal
+web/    Portal web (Vite + TypeScript)
 PLAN.md Plan de trabajo por día
 ```
 
@@ -19,8 +19,9 @@ PLAN.md Plan de trabajo por día
 - SQL Server (probado con SQL Server 2025 Developer, instancia por defecto en `localhost`)
 - [ODBC Driver 18 for SQL Server](https://learn.microsoft.com/sql/connect/odbc/download-odbc-driver-for-sql-server)
 - `sqlcmd` (o SQL Server Management Studio)
-- Node.js 20 o superior (probado con Node 24)
-- Windows: la API se conecta con autenticación de Windows usando el driver ODBC
+- Python 3.11 o superior (probado con Python 3.14)
+- Node.js 20 o superior, solo para el portal (probado con Node 24)
+- Windows: la API se conecta con autenticación de Windows usando el driver ODBC (`pyodbc`)
 
 ## 1. Crear la base de datos
 
@@ -53,7 +54,6 @@ Por defecto la API usa `localhost`, la base `CuentaAhorrosDB`, el driver
 distinta (por ejemplo `localhost\SQLEXPRESS`), copia `api/.env.example` a `api/.env` y ajústalo:
 
 ```
-PORT=3000
 DB_SERVER=localhost
 DB_DATABASE=CuentaAhorrosDB
 DB_DRIVER=ODBC Driver 18 for SQL Server
@@ -61,12 +61,24 @@ DB_DRIVER=ODBC Driver 18 for SQL Server
 
 También se puede dar la cadena completa con `DB_CONNECTION_STRING`.
 
-## 3. Cargar catálogos y correr la simulación
+## 3. Preparar el entorno de Python
+
+Dentro de `api/` se crea un entorno virtual y se instalan las dependencias (una sola vez):
 
 ```bash
 cd api
-npm install
-npm run cargar
+python -m venv .venv
+.venv/Scripts/python -m pip install -r requirements.txt
+```
+
+En PowerShell o CMD la ruta del intérprete es `.venv\Scripts\python`.
+
+## 4. Cargar catálogos y correr la simulación
+
+Desde `api/`:
+
+```bash
+.venv/Scripts/python cargar.py
 ```
 
 Esto carga `XML/CatalogosTarea3.xml` y procesa `XML/OperacionesTarea3.xml` fecha por fecha
@@ -76,23 +88,25 @@ Esto carga `XML/CatalogosTarea3.xml` y procesa `XML/OperacionesTarea3.xml` fecha
 Se puede correr varias veces: las fechas ya completas no se vuelven a procesar,
 y si una corrida se cae, la siguiente retoma desde donde quedó.
 
-## 4. Levantar el portal
+## 5. Levantar la API y el portal
 
-En dos terminales:
+En dos terminales. La API, desde `api/`:
 
 ```bash
-cd api
-npm run dev
+.venv/Scripts/python -m uvicorn app.main:app --reload --port 8000
 ```
 
+El portal, desde `web/`:
+
 ```bash
-cd web
 npm install
 npm run dev
 ```
 
-- API: http://localhost:3000 (prueba: http://localhost:3000/api/health)
+- API: http://localhost:8000 (prueba: http://localhost:8000/api/health,
+  documentación interactiva en http://localhost:8000/docs)
 - Portal: http://localhost:5173 (Vite redirige `/api` a la API)
+- `npm run build` en `web/` revisa los tipos con TypeScript y genera la versión final en `web/dist`.
 
 Los usuarios y sus claves vienen en los nodos `<Usuario>` de `XML/OperacionesTarea3.xml`.
 
@@ -117,5 +131,7 @@ que devuelve el login.
 - **`Login failed`**: tu usuario de Windows no tiene acceso a la instancia.
 - **`CuentaAhorrosDB ya contiene tablas`**: `creaTablas.sql` se corre sobre una base vacía.
   Para reinstalar, borra la base y vuelve al paso 1.
-- **El portal no llega a la API**: revisa que la API esté corriendo y reinicia Vite
-  si estaba abierto antes de crear `web/vite.config.js`.
+- **`ModuleNotFoundError: No module named 'pyodbc'`** (o `fastapi`): se está usando el Python
+  global en vez del entorno virtual. Usa `.venv/Scripts/python` desde `api/`.
+- **El portal no llega a la API**: revisa que la API esté corriendo en el puerto 8000 y
+  reinicia Vite si estaba abierto antes de cambiar `web/vite.config.ts`.

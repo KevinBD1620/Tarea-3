@@ -7,10 +7,10 @@ Falta el portal web (Tres.2), la corrida de la simulación (Tres.1) y la verific
 
 ## Día 1 – 18 nov: conexión, datos y API ✅
 
-- [x] API Node/Express en `api/` conectada a SQL Server local
-      (autenticación de Windows, driver ODBC `msnodesqlv8`).
+- [x] API en Python (FastAPI) en `api/` conectada a SQL Server local
+      (autenticación de Windows, driver ODBC con `pyodbc`).
 - [x] `sql/spLogin.sql`: `sp_Login` y `sp_Logout` (los usuarios vienen en el XML de operaciones).
-- [x] Script `npm run cargar`: carga `CatalogosTarea3.xml` y corre la simulación
+- [x] Script `python cargar.py`: carga `CatalogosTarea3.xml` y corre la simulación
       con `OperacionesTarea3.xml` (es repetible: no reprocesa fechas completas).
       Resultado: 122 fechas, 10 cuentas, 37 estados de cuenta, 161 movimientos, 10 usuarios.
 - [x] Endpoints que llaman a los SPs del portal:
@@ -19,7 +19,7 @@ Falta el portal web (Tres.2), la corrida de la simulación (Tres.1) y la verific
   - `GET /api/cuentas/:numero/estados` (sp_ConsultarEstadosCuenta)
   - `GET /api/estados/:id` (sp_ConsultarMovimientosEstado)
   - El portal manda el IdUsuario del login en el header `X-Usuario-Id`.
-- [x] Proxy de Vite `/api` → API, para que el front no tenga problemas de CORS.
+- [x] Portal en Vite + TypeScript, con proxy `/api` → API para que el front no tenga problemas de CORS.
 
 Para revisar en los días 2 y 3:
 - El primer estado de una cuenta empieza con saldo 0, así que su `SaldoMinimo` queda en 0.
