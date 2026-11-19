@@ -1,296 +1,549 @@
+/*
+ * Estilos del portal.
+ *
+ * 1. Colores y medidas (variables, con modo oscuro)
+ * 2. Base
+ * 3. Split grid: imagen a la izquierda, contenido a la derecha
+ * 4. Encabezado
+ * 5. Login
+ * 6. Pantallas con tarjetas y masonry grid
+ * 7. Tarjetas
+ * 8. Botones, campos y avisos
+ */
+
+/* 1. Colores y medidas ------------------------------------------------- */
+
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+    --fondo: #f5f3ee;
+    --superficie: #ffffff;
+    --superficie-suave: #faf8f4;
+    --texto: #1b2430;
+    --texto-suave: #5a6472;
+    --borde: #e2ddd2;
+    --primario: #1f4e79;
+    --primario-hover: #183f63;
+    --primario-texto: #ffffff;
+    --primario-suave: #e6eef6;
+    --acento: #a8834f;
+    --sube: #1c7a4c;
+    --baja: #b3261e;
+    --error-fondo: #fdecea;
+    --sombra: 0 1px 2px rgb(27 36 48 / 0.06), 0 8px 24px -12px rgb(27 36 48 / 0.18);
+    --radio: 14px;
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+    --sans: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
+    color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
+    :root {
+        --fondo: #11151b;
+        --superficie: #1a2029;
+        --superficie-suave: #161b23;
+        --texto: #e7eaee;
+        --texto-suave: #9aa4b1;
+        --borde: #2a3340;
+        --primario: #7fb0de;
+        --primario-hover: #9cc3e8;
+        --primario-texto: #0c1620;
+        --primario-suave: #1c2b3b;
+        --acento: #d2b17c;
+        --sube: #5cc394;
+        --baja: #f08a80;
+        --error-fondo: #3a1d1b;
+        --sombra: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px -14px rgb(0 0 0 / 0.6);
 
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
+        color-scheme: dark;
+    }
+}
+
+/* 2. Base -------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
 }
 
 body {
-  margin: 0;
+    margin: 0;
+    background: var(--fondo);
+    color: var(--texto);
+    font: 16px/1.5 var(--sans);
+    -webkit-font-smoothing: antialiased;
 }
 
 h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
+h2,
+p,
+dl,
+dd {
+    margin: 0;
 }
 
 h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
-  margin: 0;
+    font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
 }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
+a {
+    color: var(--primario);
 }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
-}
-
-.counter {
-  font-size: 16px;
-  padding: 5px 10px;
-  border-radius: 5px;
-  color: var(--accent);
-  background: var(--accent-bg);
-  border: 2px solid transparent;
-  transition: border-color 0.3s;
-  margin-bottom: 24px;
-
-  &:hover {
-    border-color: var(--accent-border);
-  }
-  &:focus-visible {
-    outline: 2px solid var(--accent);
+:focus-visible {
+    outline: 3px solid var(--primario);
     outline-offset: 2px;
-  }
 }
 
-.hero {
-  position: relative;
+[hidden] {
+    display: none !important;
+}
 
-  .base,
-  .framework,
-  .vite {
-    inset-inline: 0;
-    margin: 0 auto;
-  }
+/* Texto pequeño en mayúsculas que va encima de los títulos. */
+.cejilla {
+    color: var(--acento);
+    font-size: 0.75rem;
+    font-weight: 650;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
 
-  .base {
-    width: 170px;
-    position: relative;
-    z-index: 0;
-  }
+.etiqueta {
+    color: var(--texto-suave);
+    font-size: 0.8125rem;
+}
 
-  .framework,
-  .vite {
+/* Los montos usan números del mismo ancho para que se alineen. */
+.monto {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.monto--grande {
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+/* 3. Split grid --------------------------------------------------------- */
+
+.split {
+    display: grid;
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+/* Login: imagen y formulario casi mitad y mitad. */
+.split--login {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+}
+
+/* Con sesión: la imagen se angosta para dar espacio al masonry grid. */
+.split--portal {
+    grid-template-columns: minmax(240px, 3fr) minmax(0, 9fr);
+}
+
+/* La imagen queda fija mientras se desplaza el contenido de la derecha. */
+.split__imagen {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    background: #1b2a3a;
+}
+
+.split__imagen img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 62% 40%;
+}
+
+/* Degradado para que el nombre del portal se lea sobre la foto. */
+.split__marca {
     position: absolute;
-  }
-
-  .framework {
-    z-index: 1;
-    top: 34px;
-    height: 28px;
-    transform: perspective(2000px) rotateZ(300deg) rotateX(44deg) rotateY(39deg)
-      scale(1.4);
-  }
-
-  .vite {
-    z-index: 0;
-    top: 107px;
-    height: 26px;
-    width: auto;
-    transform: perspective(2000px) rotateZ(300deg) rotateX(40deg) rotateY(39deg)
-      scale(0.8);
-  }
+    inset: auto 0 0 0;
+    display: grid;
+    gap: 2px;
+    padding: 72px 28px 28px;
+    background: linear-gradient(to top, rgb(10 18 28 / 0.85), rgb(10 18 28 / 0));
+    color: #ffffff;
 }
 
-#app {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
+.split__marca-titulo {
+    font-size: 1.25rem;
+    font-weight: 700;
 }
 
-#center {
-  display: flex;
-  flex-direction: column;
-  gap: 25px;
-  place-content: center;
-  place-items: center;
-  flex-grow: 1;
-
-  @media (max-width: 1024px) {
-    padding: 32px 20px 24px;
-    gap: 18px;
-  }
+.split__marca-sub {
+    font-size: 0.875rem;
+    opacity: 0.8;
 }
 
-#next-steps {
-  display: flex;
-  border-top: 1px solid var(--border);
-  text-align: left;
-
-  & > div {
-    flex: 1 1 0;
-    padding: 32px;
-    @media (max-width: 1024px) {
-      padding: 24px 20px;
-    }
-  }
-
-  .icon {
-    margin-bottom: 16px;
-    width: 22px;
-    height: 22px;
-  }
-
-  @media (max-width: 1024px) {
-    flex-direction: column;
-    text-align: center;
-  }
-}
-
-#docs {
-  border-right: 1px solid var(--border);
-
-  @media (max-width: 1024px) {
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-  }
-}
-
-#next-steps ul {
-  list-style: none;
-  padding: 0;
-  display: flex;
-  gap: 8px;
-  margin: 32px 0 0;
-
-  .logo {
-    height: 18px;
-  }
-
-  a {
-    color: var(--text-h);
-    font-size: 16px;
-    border-radius: 6px;
-    background: var(--social-bg);
+.split__contenido {
     display: flex;
-    padding: 6px 12px;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.split__principal {
+    flex: 1;
+    padding: clamp(24px, 4vw, 56px);
+}
+
+/* En el login el formulario va centrado en su mitad. */
+.split--login .split__principal {
+    display: grid;
+    place-items: center;
+}
+
+/* Pantallas angostas: la imagen pasa a ser una franja arriba. */
+@media (max-width: 860px) {
+    .split--login,
+    .split--portal {
+        grid-template-columns: 1fr;
+    }
+
+    .split__imagen {
+        position: relative;
+        height: 200px;
+    }
+
+    .split--portal .split__imagen {
+        height: 112px;
+    }
+
+    .split--portal .split__marca {
+        padding: 32px 16px 12px;
+    }
+
+    .split__principal {
+        padding: 24px 16px 40px;
+    }
+}
+
+/* 4. Encabezado --------------------------------------------------------- */
+
+.encabezado {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px clamp(16px, 4vw, 56px);
+    border-bottom: 1px solid var(--borde);
+    background: var(--superficie);
+}
+
+.encabezado__inicio {
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.encabezado__inicio:hover {
+    text-decoration: underline;
+}
+
+.encabezado__usuario {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.encabezado__nombre {
+    display: flex;
     align-items: center;
     gap: 8px;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--texto-suave);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* 5. Login -------------------------------------------------------------- */
+
+.login {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+    max-width: 380px;
+}
+
+.login__intro {
+    margin-bottom: 20px;
+    color: var(--texto-suave);
+}
+
+.formulario {
+    display: grid;
+    gap: 16px;
+}
+
+.formulario__error {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--error-fondo);
+    color: var(--baja);
+    font-size: 0.9375rem;
+}
+
+/* 6. Pantallas con tarjetas --------------------------------------------- */
+
+.pantalla {
+    display: grid;
+    gap: 24px;
+    max-width: 1200px;
+}
+
+.pantalla__titulo {
+    display: grid;
+    gap: 6px;
+}
+
+.pantalla__sub {
+    max-width: 60ch;
+    color: var(--texto-suave);
+}
+
+.pantalla__sub strong {
+    color: var(--texto);
+}
+
+.volver {
+    justify-self: start;
+    font-size: 0.9375rem;
+    font-weight: 600;
     text-decoration: none;
-    transition: box-shadow 0.3s;
-
-    &:hover {
-      box-shadow: var(--shadow);
-    }
-    .button-icon {
-      height: 18px;
-      width: 18px;
-    }
-  }
-
-  @media (max-width: 1024px) {
-    margin-top: 20px;
-    flex-wrap: wrap;
-    justify-content: center;
-
-    li {
-      flex: 1 1 calc(50% - 8px);
-    }
-
-    a {
-      width: 100%;
-      justify-content: center;
-      box-sizing: border-box;
-    }
-  }
 }
 
-#spacer {
-  height: 88px;
-  border-top: 1px solid var(--border);
-  @media (max-width: 1024px) {
-    height: 48px;
-  }
+.volver:hover {
+    text-decoration: underline;
 }
 
-.ticks {
-  position: relative;
-  width: 100%;
+.zona-tarjetas {
+    display: grid;
+    gap: 12px;
+}
 
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    top: -4.5px;
-    border: 5px solid transparent;
-  }
+.zona-tarjetas__resumen {
+    color: var(--texto-suave);
+    font-size: 0.9375rem;
+}
 
-  &::before {
-    left: 0;
-    border-left-color: var(--border);
-  }
-  &::after {
-    right: 0;
-    border-right-color: var(--border);
-  }
+/*
+ * Masonry grid. Las filas miden --masonry-fila y masonry.ts le dice a cada
+ * tarjeta cuántas filas ocupar según su altura. align-items: start evita que
+ * las tarjetas se estiren, para poder medir su altura real.
+ */
+.masonry {
+    --masonry-fila: 4px;
+    --masonry-separacion: 16px;
+
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+    grid-auto-rows: var(--masonry-fila);
+    column-gap: var(--masonry-separacion);
+    align-items: start;
+}
+
+/* 7. Tarjetas ----------------------------------------------------------- */
+
+.tarjeta {
+    display: grid;
+    gap: 10px;
+    padding: 20px;
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+    background: var(--superficie);
+    box-shadow: var(--sombra);
+    color: inherit;
+    text-decoration: none;
+}
+
+.tarjeta--enlace {
+    transition: border-color 0.15s, transform 0.15s;
+}
+
+.tarjeta--enlace:hover {
+    border-color: var(--primario);
+    transform: translateY(-2px);
+}
+
+.tarjeta--destacada {
+    border-color: var(--primario);
+    background: linear-gradient(var(--primario-suave), var(--superficie) 70%);
+}
+
+.tarjeta__numero {
+    font-family: var(--mono);
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+
+.tarjeta__periodo {
+    font-size: 1.0625rem;
+    line-height: 1.3;
+}
+
+.tarjeta__dato-principal {
+    display: grid;
+    gap: 2px;
+}
+
+.tarjeta__accion {
+    margin-top: 4px;
+    color: var(--primario);
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.variacion {
+    color: var(--texto-suave);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.variacion--sube {
+    color: var(--sube);
+}
+
+.variacion--baja {
+    color: var(--baja);
+}
+
+.datos {
+    display: grid;
+    gap: 6px;
+    padding-top: 10px;
+    border-top: 1px solid var(--borde);
+}
+
+.datos div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.datos dt {
+    color: var(--texto-suave);
+    font-size: 0.875rem;
+}
+
+.datos dd {
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.insignia {
+    justify-self: start;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--primario-suave);
+    color: var(--primario);
+    font-size: 0.75rem;
+    font-weight: 650;
+}
+
+.insignia--activa {
+    background: var(--primario);
+    color: var(--primario-texto);
+}
+
+/* 8. Botones, campos y avisos -------------------------------------------- */
+
+.campo {
+    display: grid;
+    gap: 6px;
+}
+
+.campo label {
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.campo input {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid var(--borde);
+    border-radius: 10px;
+    background: var(--superficie);
+    color: var(--texto);
+    font: inherit;
+}
+
+.campo input:focus-visible {
+    border-color: var(--primario);
+    outline-offset: 0;
+}
+
+.campo input:disabled {
+    opacity: 0.7;
+}
+
+.boton {
+    padding: 10px 16px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.boton:disabled {
+    cursor: progress;
+    opacity: 0.7;
+}
+
+.boton--primario {
+    background: var(--primario);
+    color: var(--primario-texto);
+}
+
+.boton--primario:hover:not(:disabled) {
+    background: var(--primario-hover);
+}
+
+.boton--secundario {
+    border-color: var(--borde);
+    background: var(--superficie);
+    color: var(--texto);
+}
+
+.boton--secundario:hover:not(:disabled) {
+    border-color: var(--primario);
+}
+
+.boton--ancho {
+    width: 100%;
+    margin-top: 4px;
+    padding: 12px 16px;
+}
+
+.aviso {
+    display: grid;
+    justify-items: start;
+    gap: 10px;
+    padding: 20px;
+    border: 1px dashed var(--borde);
+    border-radius: var(--radio);
+    color: var(--texto-suave);
+}
+
+.aviso__titulo {
+    color: var(--texto);
+    font-weight: 650;
+}
+
+.aviso--error {
+    border-style: solid;
+    border-color: transparent;
+    background: var(--error-fondo);
+    color: var(--baja);
 }

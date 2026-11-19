@@ -30,9 +30,12 @@ Para revisar en los días 2 y 3:
 
 ## Día 2 – 19 nov: portal web (Tres.2)
 
-- [ ] Pantalla de login (sesión guardada en el front con el IdUsuario).
-- [ ] Selección de cuenta (el cliente puede tener varias).
-- [ ] Lista de estados de cuenta, del más reciente al más antiguo.
+- [x] Pantalla de login (sesión guardada en el front con el IdUsuario, en sessionStorage).
+- [x] Selección de cuenta (el cliente puede tener varias).
+- [x] Lista de estados de cuenta, del más reciente al más antiguo.
+- Layout: split grid con la imagen del banco a la izquierda y el contenido a la
+  derecha; las cuentas y los estados se muestran en un masonry grid.
+  Código en `web/src/` (`layout.ts`, `masonry.ts`, `vistas/`).
 - [ ] Detalle del estado: fecha, saldo mínimo, saldo inicial/final,
       cantidad de operaciones ATM, cajero humano y Sinpe.
 - [ ] Tabla de movimientos en orden cronológico: fecha, monto (moneda de la cuenta),

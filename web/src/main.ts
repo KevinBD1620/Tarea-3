@@ -1,60 +1,56 @@
-import './style.css'
-import heroImg from './assets/hero.png'
-import typescriptLogo from './assets/typescript.svg'
-import viteLogo from './assets/vite.svg'
-import { setupCounter } from './counter.ts'
+/**
+ * Punto de entrada del portal.
+ *
+ * Lee la ruta (el # de la URL), revisa si hay sesión y dibuja la pantalla
+ * que corresponde dentro de #app. Cada vez que cambia el # se vuelve a dibujar.
+ *
+ * Reglas de acceso:
+ * - Sin sesión, cualquier ruta lleva al login.
+ * - Con sesión, la ruta del login lleva a la lista de cuentas.
+ */
+import './style.css';
+import { reemplazarContenido } from './dom.ts';
+import { crearLayout } from './layout.ts';
+import { leerRuta, navegar, rutas } from './navegacion.ts';
+import { obtenerSesion } from './sesion.ts';
+import { crearVistaCuentas } from './vistas/cuentas.ts';
+import { crearVistaEstados } from './vistas/estados.ts';
+import { crearVistaLogin } from './vistas/login.ts';
 
-document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
-<section id="center">
-  <div class="hero">
-    <img src="${heroImg}" class="base" width="170" height="179">
-    <img src="${typescriptLogo}" class="framework" alt="TypeScript logo"/>
-    <img src="${viteLogo}" class="vite" alt="Vite logo" />
-  </div>
-  <div>
-    <h1>Get started</h1>
-    <p>Edit <code>src/main.ts</code> and save to test <code>HMR</code></p>
-  </div>
-  <button id="counter" type="button" class="counter"></button>
-</section>
+const raiz = document.querySelector<HTMLDivElement>('#app');
+if (!raiz) throw new Error('No se encontró el elemento #app en index.html');
+const app: HTMLDivElement = raiz;
 
-<div class="ticks"></div>
+/** Títulos de la pestaña del navegador para cada pantalla. */
+const TITULO_BASE = 'Cuentas de Ahorro';
 
-<section id="next-steps">
-  <div id="docs">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#documentation-icon"></use></svg>
-    <h2>Documentation</h2>
-    <p>Your questions, answered</p>
-    <ul>
-      <li>
-        <a href="https://vite.dev/" target="_blank">
-          <img class="logo" src="${viteLogo}" alt="" />
-          Explore Vite
-        </a>
-      </li>
-      <li>
-        <a href="https://www.typescriptlang.org" target="_blank">
-          <img class="button-icon" src="${typescriptLogo}" alt="">
-          Learn more
-        </a>
-      </li>
-    </ul>
-  </div>
-  <div id="social">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#social-icon"></use></svg>
-    <h2>Connect with us</h2>
-    <p>Join the Vite community</p>
-    <ul>
-      <li><a href="https://github.com/vitejs/vite" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#github-icon"></use></svg>GitHub</a></li>
-      <li><a href="https://chat.vite.dev/" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#discord-icon"></use></svg>Discord</a></li>
-      <li><a href="https://x.com/vite_js" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#x-icon"></use></svg>X.com</a></li>
-      <li><a href="https://bsky.app/profile/vite.dev" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#bluesky-icon"></use></svg>Bluesky</a></li>
-    </ul>
-  </div>
-</section>
+/** Dibuja la pantalla que corresponde a la URL actual. */
+function dibujar(): void {
+    const ruta = leerRuta();
+    const usuario = obtenerSesion();
 
-<div class="ticks"></div>
-<section id="spacer"></section>
-`
+    if (!usuario) {
+        if (ruta.pantalla !== 'login') return navegar(rutas.login(), true);
+        document.title = `Iniciar sesión · ${TITULO_BASE}`;
+        reemplazarContenido(app, crearLayout('login', crearVistaLogin()));
+        return;
+    }
 
-setupCounter(document.querySelector<HTMLButtonElement>('#counter')!)
+    switch (ruta.pantalla) {
+        case 'login':
+            return navegar(rutas.cuentas(), true);
+        case 'cuentas':
+            document.title = `Mis cuentas · ${TITULO_BASE}`;
+            reemplazarContenido(app, crearLayout('portal', crearVistaCuentas(usuario), usuario));
+            break;
+        case 'estados':
+            document.title = `Cuenta ${ruta.numeroCuenta} · ${TITULO_BASE}`;
+            reemplazarContenido(app, crearLayout('portal', crearVistaEstados(usuario, ruta.numeroCuenta), usuario));
+            break;
+    }
+    // Al cambiar de pantalla se vuelve arriba, como en una página normal.
+    window.scrollTo(0, 0);
+}
+
+window.addEventListener('hashchange', dibujar);
+dibujar();

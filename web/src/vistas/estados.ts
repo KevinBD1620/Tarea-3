@@ -1,0 +1,147 @@
+/**
+ * Pantalla con los estados de cuenta de una cuenta.
+ *
+ * Los estados se muestran en un masonry grid en el mismo orden en que los
+ * devuelve sp_ConsultarEstadosCuenta: del más reciente al más antiguo.
+ * El primero es el período en curso (al cerrar un estado, la base abre el
+ * siguiente), así que se marca como "Período en curso".
+ */
+import * as api from '../api.ts';
+import type { Cuenta, EstadoCuenta, Usuario } from '../api.ts';
+import { h, reemplazarContenido } from '../dom.ts';
+import { formatearFecha, formatearMonto, formatearPeriodo, formatearVariacion } from '../formato.ts';
+import { activarMasonry } from '../masonry.ts';
+import { rutas } from '../navegacion.ts';
+import { manejarSesionVencida, mensajeCargando, mensajeError, mensajeVacio, textoError } from './comunes.ts';
+
+/**
+ * Crea la pantalla de estados de una cuenta. Se devuelve de inmediato con
+ * "Cargando…" y se completa cuando llegan los datos.
+ *
+ * Se piden en paralelo las cuentas del usuario (para el tipo, la moneda y el
+ * saldo) y los estados de la cuenta. Si la cuenta no está entre las del
+ * usuario, se muestra un aviso en vez de los estados.
+ */
+export function crearVistaEstados(usuario: Usuario, numeroCuenta: string): HTMLElement {
+    const titulo = h('div', { class: 'pantalla__titulo' });
+    const zona = h('div', { class: 'zona-tarjetas' });
+
+    const vista = h(
+        'section',
+        { class: 'pantalla' },
+        h('a', { class: 'volver', href: rutas.cuentas() }, '← Mis cuentas'),
+        titulo,
+        zona,
+    );
+
+    // Mientras carga, el título muestra solo el número de cuenta.
+    dibujarTitulo(titulo, numeroCuenta);
+
+    /** Pide los datos a la API y dibuja la pantalla; en caso de error ofrece reintentar. */
+    async function cargar(): Promise<void> {
+        reemplazarContenido(zona, mensajeCargando('Cargando estados de cuenta…'));
+        try {
+            const [cuentas, estados] = await Promise.all([
+                api.listarCuentas(usuario.IdUsuario),
+                api.listarEstados(usuario.IdUsuario, numeroCuenta),
+            ]);
+            const cuenta = cuentas.find((c) => c.NumeroCuenta === numeroCuenta);
+            if (!cuenta) {
+                reemplazarContenido(
+                    zona,
+                    mensajeVacio('Cuenta no disponible', 'Esta cuenta no existe o no está entre las cuentas que usted puede consultar.'),
+                );
+                return;
+            }
+            dibujarTitulo(titulo, numeroCuenta, cuenta);
+            mostrarEstados(zona, estados, cuenta.Moneda);
+        } catch (e) {
+            if (manejarSesionVencida(e)) return;
+            reemplazarContenido(zona, mensajeError(textoError(e), cargar));
+        }
+    }
+
+    void cargar();
+    return vista;
+}
+
+/**
+ * Dibuja el encabezado de la pantalla: tipo de cuenta, número y saldo actual.
+ * Sin `cuenta` (mientras carga) muestra solo el número.
+ */
+function dibujarTitulo(contenedor: HTMLElement, numeroCuenta: string, cuenta?: Cuenta): void {
+    reemplazarContenido(
+        contenedor,
+        h('p', { class: 'cejilla' }, cuenta ? cuenta.TipoCuenta : 'Estados de cuenta'),
+        h('h1', {}, `Cuenta ${numeroCuenta}`),
+        cuenta
+            ? h(
+                  'p',
+                  { class: 'pantalla__sub' },
+                  'Saldo actual ',
+                  h('strong', { class: 'monto' }, formatearMonto(cuenta.Saldo, cuenta.Moneda)),
+              )
+            : null,
+    );
+}
+
+/** Dibuja las tarjetas de los estados en el masonry grid, o un aviso si no hay ninguno. */
+function mostrarEstados(zona: HTMLElement, estados: EstadoCuenta[], moneda: string): void {
+    if (estados.length === 0) {
+        reemplazarContenido(zona, mensajeVacio('Sin estados de cuenta', 'Esta cuenta todavía no tiene estados de cuenta.'));
+        return;
+    }
+
+    const resumen = h(
+        'p',
+        { class: 'zona-tarjetas__resumen' },
+        estados.length === 1
+            ? '1 estado de cuenta.'
+            : `${estados.length} estados de cuenta, del más reciente al más antiguo.`,
+    );
+    const grid = h(
+        'div',
+        { class: 'masonry' },
+        ...estados.map((estado, i) => crearTarjetaEstado(estado, moneda, i === 0)),
+    );
+    reemplazarContenido(zona, resumen, grid);
+    activarMasonry(grid);
+}
+
+/**
+ * Tarjeta de un estado de cuenta: período, saldo final, cuánto cambió el
+ * saldo, saldo inicial y saldo mínimo.
+ *
+ * `enCurso` marca el estado más reciente: su saldo final es el saldo a la
+ * fecha, porque el período todavía no ha cerrado.
+ */
+function crearTarjetaEstado(estado: EstadoCuenta, moneda: string, enCurso: boolean): HTMLElement {
+    const variacion = estado.SaldoFinal - estado.SaldoInicial;
+    const claseVariacion = variacion > 0 ? 'variacion--sube' : variacion < 0 ? 'variacion--baja' : '';
+
+    return h(
+        'article',
+        { class: `tarjeta${enCurso ? ' tarjeta--destacada' : ''}` },
+        enCurso
+            ? h('span', { class: 'insignia insignia--activa' }, 'Período en curso')
+            : h('p', { class: 'cejilla' }, `Cerrado el ${formatearFecha(estado.FechaFin)}`),
+        h('h2', { class: 'tarjeta__periodo' }, formatearPeriodo(estado.FechaInicio, estado.FechaFin)),
+        h(
+            'div',
+            { class: 'tarjeta__dato-principal' },
+            h('span', { class: 'etiqueta' }, enCurso ? 'Saldo a la fecha' : 'Saldo final'),
+            h('span', { class: 'monto monto--grande' }, formatearMonto(estado.SaldoFinal, moneda)),
+            h(
+                'span',
+                { class: `variacion ${claseVariacion}` },
+                `${formatearVariacion(variacion, moneda)} en el período`,
+            ),
+        ),
+        h(
+            'dl',
+            { class: 'datos' },
+            h('div', {}, h('dt', {}, 'Saldo inicial'), h('dd', { class: 'monto' }, formatearMonto(estado.SaldoInicial, moneda))),
+            h('div', {}, h('dt', {}, 'Saldo mínimo'), h('dd', { class: 'monto' }, formatearMonto(estado.SaldoMinimo, moneda))),
+        ),
+    );
+}
