@@ -93,13 +93,18 @@ BEGIN
              OR EXISTS (SELECT 1 FROM dbo.UsuarioPuedeVer AS uv
                         WHERE uv.IdUsuario = @inIdUsuario AND uv.IdCuenta = c.Id));
 
-    -- Resultado 2: movimientos del estado, en orden cronológico
+    -- Resultado 2: movimientos del estado, en orden cronológico.
+    -- TipoMovimiento y Accion ('Credito'/'Debito') permiten mostrar el tipo
+    -- aparte de la descripción y si el monto sumó o restó al saldo.
     SELECT mv.Fecha,
+           tm.Nombre AS TipoMovimiento,
+           tm.Accion,
            mv.Monto,
            mv.Descripcion,
            mv.NuevoSaldo
     FROM dbo.Movimiento AS mv
     INNER JOIN dbo.EstadoCuenta AS ec ON ec.Id = mv.IdEstadoCuenta
+    INNER JOIN dbo.TipoMovimiento AS tm ON tm.Id = mv.IdTipoMovimiento
     WHERE mv.IdEstadoCuenta = @inIdEstadoCuenta
         AND (EXISTS (SELECT 1 FROM dbo.Usuario AS u
                      WHERE u.Id = @inIdUsuario AND u.EsAdministrador = 1)

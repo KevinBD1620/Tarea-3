@@ -10,10 +10,11 @@
  */
 import './style.css';
 import { reemplazarContenido } from './dom.ts';
-import { crearLayout } from './layout.ts';
+import { crearLayoutLogin, crearLayoutPortal } from './layout.ts';
 import { leerRuta, navegar, rutas } from './navegacion.ts';
 import { obtenerSesion } from './sesion.ts';
 import { crearVistaCuentas } from './vistas/cuentas.ts';
+import { crearVistaDetalle } from './vistas/detalle.ts';
 import { crearVistaEstados } from './vistas/estados.ts';
 import { crearVistaLogin } from './vistas/login.ts';
 
@@ -32,7 +33,7 @@ function dibujar(): void {
     if (!usuario) {
         if (ruta.pantalla !== 'login') return navegar(rutas.login(), true);
         document.title = `Iniciar sesión · ${TITULO_BASE}`;
-        reemplazarContenido(app, crearLayout('login', crearVistaLogin()));
+        reemplazarContenido(app, crearLayoutLogin(crearVistaLogin()));
         return;
     }
 
@@ -41,11 +42,18 @@ function dibujar(): void {
             return navegar(rutas.cuentas(), true);
         case 'cuentas':
             document.title = `Mis cuentas · ${TITULO_BASE}`;
-            reemplazarContenido(app, crearLayout('portal', crearVistaCuentas(usuario), usuario));
+            reemplazarContenido(app, crearLayoutPortal(crearVistaCuentas(usuario), usuario));
             break;
         case 'estados':
             document.title = `Cuenta ${ruta.numeroCuenta} · ${TITULO_BASE}`;
-            reemplazarContenido(app, crearLayout('portal', crearVistaEstados(usuario, ruta.numeroCuenta), usuario));
+            reemplazarContenido(app, crearLayoutPortal(crearVistaEstados(usuario, ruta.numeroCuenta), usuario));
+            break;
+        case 'detalle':
+            document.title = `Estado de cuenta · Cuenta ${ruta.numeroCuenta} · ${TITULO_BASE}`;
+            reemplazarContenido(
+                app,
+                crearLayoutPortal(crearVistaDetalle(usuario, ruta.numeroCuenta, ruta.idEstado), usuario),
+            );
             break;
     }
     // Al cambiar de pantalla se vuelve arriba, como en una página normal.

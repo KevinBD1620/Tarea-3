@@ -5,6 +5,7 @@
  * devuelve sp_ConsultarEstadosCuenta: del más reciente al más antiguo.
  * El primero es el período en curso (al cerrar un estado, la base abre el
  * siguiente), así que se marca como "Período en curso".
+ * Cada tarjeta abre el detalle del estado con sus movimientos (vistas/detalle.ts).
  */
 import * as api from '../api.ts';
 import type { Cuenta, EstadoCuenta, Usuario } from '../api.ts';
@@ -54,7 +55,7 @@ export function crearVistaEstados(usuario: Usuario, numeroCuenta: string): HTMLE
                 return;
             }
             dibujarTitulo(titulo, numeroCuenta, cuenta);
-            mostrarEstados(zona, estados, cuenta.Moneda);
+            mostrarEstados(zona, estados, cuenta);
         } catch (e) {
             if (manejarSesionVencida(e)) return;
             reemplazarContenido(zona, mensajeError(textoError(e), cargar));
@@ -86,7 +87,7 @@ function dibujarTitulo(contenedor: HTMLElement, numeroCuenta: string, cuenta?: C
 }
 
 /** Dibuja las tarjetas de los estados en el masonry grid, o un aviso si no hay ninguno. */
-function mostrarEstados(zona: HTMLElement, estados: EstadoCuenta[], moneda: string): void {
+function mostrarEstados(zona: HTMLElement, estados: EstadoCuenta[], cuenta: Cuenta): void {
     if (estados.length === 0) {
         reemplazarContenido(zona, mensajeVacio('Sin estados de cuenta', 'Esta cuenta todavía no tiene estados de cuenta.'));
         return;
@@ -102,7 +103,7 @@ function mostrarEstados(zona: HTMLElement, estados: EstadoCuenta[], moneda: stri
     const grid = h(
         'div',
         { class: 'masonry' },
-        ...estados.map((estado, i) => crearTarjetaEstado(estado, moneda, i === 0)),
+        ...estados.map((estado, i) => crearTarjetaEstado(estado, cuenta, i === 0)),
     );
     reemplazarContenido(zona, resumen, grid);
     activarMasonry(grid);
@@ -110,18 +111,24 @@ function mostrarEstados(zona: HTMLElement, estados: EstadoCuenta[], moneda: stri
 
 /**
  * Tarjeta de un estado de cuenta: período, saldo final, cuánto cambió el
- * saldo, saldo inicial y saldo mínimo.
+ * saldo, saldo inicial y saldo mínimo. Toda la tarjeta es un enlace a la
+ * pantalla de detalle con los movimientos de ese estado.
  *
  * `enCurso` marca el estado más reciente: su saldo final es el saldo a la
  * fecha, porque el período todavía no ha cerrado.
  */
-function crearTarjetaEstado(estado: EstadoCuenta, moneda: string, enCurso: boolean): HTMLElement {
+function crearTarjetaEstado(estado: EstadoCuenta, cuenta: Cuenta, enCurso: boolean): HTMLElement {
+    const moneda = cuenta.Moneda;
     const variacion = estado.SaldoFinal - estado.SaldoInicial;
     const claseVariacion = variacion > 0 ? 'variacion--sube' : variacion < 0 ? 'variacion--baja' : '';
 
     return h(
-        'article',
-        { class: `tarjeta${enCurso ? ' tarjeta--destacada' : ''}` },
+        'a',
+        {
+            class: `tarjeta tarjeta--enlace${enCurso ? ' tarjeta--destacada' : ''}`,
+            href: rutas.detalle(cuenta.NumeroCuenta, estado.IdEstadoCuenta),
+            'aria-label': `Estado de cuenta del ${formatearPeriodo(estado.FechaInicio, estado.FechaFin)}. Ver movimientos`,
+        },
         enCurso
             ? h('span', { class: 'insignia insignia--activa' }, 'Período en curso')
             : h('p', { class: 'cejilla' }, `Cerrado el ${formatearFecha(estado.FechaFin)}`),
@@ -143,5 +150,6 @@ function crearTarjetaEstado(estado: EstadoCuenta, moneda: string, enCurso: boole
             h('div', {}, h('dt', {}, 'Saldo inicial'), h('dd', { class: 'monto' }, formatearMonto(estado.SaldoInicial, moneda))),
             h('div', {}, h('dt', {}, 'Saldo mínimo'), h('dd', { class: 'monto' }, formatearMonto(estado.SaldoMinimo, moneda))),
         ),
+        h('span', { class: 'tarjeta__accion', 'aria-hidden': 'true' }, 'Ver movimientos →'),
     );
 }

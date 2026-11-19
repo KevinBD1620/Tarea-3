@@ -3,33 +3,41 @@
  *
  * 1. Colores y medidas (variables, con modo oscuro)
  * 2. Base
- * 3. Split grid: imagen a la izquierda, contenido a la derecha
+ * 3. Layouts: login con imagen completa y portal con fondo degradado
  * 4. Encabezado
  * 5. Login
  * 6. Pantallas con tarjetas y masonry grid
  * 7. Tarjetas
  * 8. Botones, campos y avisos
+ * 9. Detalle del estado: indicadores y tabla de movimientos
  */
 
 /* 1. Colores y medidas ------------------------------------------------- */
 
+/*
+ * Paleta minimalista: solo blancos, negros y azules.
+ * --marco es el fondo oscuro que rodea al panel del login.
+ */
 :root {
-    --fondo: #f5f3ee;
+    --fondo: #f6f8fb;
     --superficie: #ffffff;
-    --superficie-suave: #faf8f4;
-    --texto: #1b2430;
-    --texto-suave: #5a6472;
-    --borde: #e2ddd2;
-    --primario: #1f4e79;
-    --primario-hover: #183f63;
+    --superficie-suave: #f1f4f9;
+    --texto: #0a0f1a;
+    --texto-suave: #5d6b80;
+    --borde: #e1e6ee;
+    --primario: #1e3a8a;
+    --primario-hover: #172c6b;
     --primario-texto: #ffffff;
-    --primario-suave: #e6eef6;
-    --acento: #a8834f;
-    --sube: #1c7a4c;
-    --baja: #b3261e;
-    --error-fondo: #fdecea;
-    --sombra: 0 1px 2px rgb(27 36 48 / 0.06), 0 8px 24px -12px rgb(27 36 48 / 0.18);
+    --primario-suave: #e9eef8;
+    --acento: #2f55b4;
+    --marco: #0a0f1a;
+    --sube: #2f55b4;
+    --baja: #0a0f1a;
+    --error-fondo: #e9eef8;
+    --error-texto: #0a0f1a;
+    --sombra: 0 1px 2px rgb(10 15 26 / 0.05), 0 8px 24px -14px rgb(10 15 26 / 0.18);
     --radio: 14px;
+    --radio-panel: 28px;
 
     --sans: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     --mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
@@ -39,21 +47,23 @@
 
 @media (prefers-color-scheme: dark) {
     :root {
-        --fondo: #11151b;
-        --superficie: #1a2029;
-        --superficie-suave: #161b23;
-        --texto: #e7eaee;
-        --texto-suave: #9aa4b1;
-        --borde: #2a3340;
-        --primario: #7fb0de;
-        --primario-hover: #9cc3e8;
-        --primario-texto: #0c1620;
-        --primario-suave: #1c2b3b;
-        --acento: #d2b17c;
-        --sube: #5cc394;
-        --baja: #f08a80;
-        --error-fondo: #3a1d1b;
-        --sombra: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px -14px rgb(0 0 0 / 0.6);
+        --fondo: #070a10;
+        --superficie: #0f1521;
+        --superficie-suave: #0b1019;
+        --texto: #f4f6fa;
+        --texto-suave: #93a1b6;
+        --borde: #1d2636;
+        --primario: #8aaaf2;
+        --primario-hover: #a9c1f6;
+        --primario-texto: #070a10;
+        --primario-suave: #15203a;
+        --acento: #8aaaf2;
+        --marco: #000000;
+        --sube: #8aaaf2;
+        --baja: #f4f6fa;
+        --error-fondo: #15203a;
+        --error-texto: #f4f6fa;
+        --sombra: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px -14px rgb(0 0 0 / 0.7);
 
         color-scheme: dark;
     }
@@ -128,102 +138,128 @@ a {
     letter-spacing: -0.01em;
 }
 
-/* 3. Split grid --------------------------------------------------------- */
+/* 3. Layouts ----------------------------------------------------------- */
 
-.split {
+/*
+ * Login: la imagen cubre toda la pantalla y el panel del formulario flota
+ * encima, del lado izquierdo, separado de los bordes por --margen-panel
+ * en los cuatro lados.
+ */
+.login-pantalla {
+    --margen-panel: 24px;
+
+    position: relative;
     display: grid;
+    grid-template-columns: minmax(0, 460px);
     min-height: 100vh;
     min-height: 100dvh;
+    padding: var(--margen-panel);
+    background: var(--marco);
 }
 
-/* Login: imagen y formulario casi mitad y mitad. */
-.split--login {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-}
-
-/* Con sesión: la imagen se angosta para dar espacio al masonry grid. */
-.split--portal {
-    grid-template-columns: minmax(240px, 3fr) minmax(0, 9fr);
-}
-
-/* La imagen queda fija mientras se desplaza el contenido de la derecha. */
-.split__imagen {
-    position: sticky;
-    top: 0;
-    height: 100vh;
-    height: 100dvh;
-    overflow: hidden;
-    background: #1b2a3a;
-}
-
-.split__imagen img {
-    display: block;
+/* position: fixed para que la imagen siga cubriendo la pantalla al desplazar. */
+.login-pantalla__imagen {
+    position: fixed;
+    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: 62% 40%;
+    object-position: 60% 40%;
 }
 
-/* Degradado para que el nombre del portal se lea sobre la foto. */
-.split__marca {
-    position: absolute;
-    inset: auto 0 0 0;
+.login-pantalla__panel {
+    position: relative;
     display: grid;
-    gap: 2px;
-    padding: 72px 28px 28px;
-    background: linear-gradient(to top, rgb(10 18 28 / 0.85), rgb(10 18 28 / 0));
-    color: #ffffff;
+    place-items: center;
+    padding: clamp(28px, 4vw, 48px);
+    border-radius: var(--radio-panel);
+    background: var(--superficie);
+    box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.55);
 }
 
-.split__marca-titulo {
+/* Nombre del portal en la esquina inferior derecha, sobre la foto. */
+.login-pantalla__marca {
+    position: fixed;
+    right: 32px;
+    bottom: 28px;
+    display: grid;
+    justify-items: end;
+    gap: 2px;
+    color: #ffffff;
+    text-shadow: 0 1px 12px rgb(0 0 0 / 0.6);
+}
+
+.login-pantalla__marca-titulo {
     font-size: 1.25rem;
     font-weight: 700;
 }
 
-.split__marca-sub {
+.login-pantalla__marca-sub {
     font-size: 0.875rem;
-    opacity: 0.8;
+    opacity: 0.85;
 }
 
-.split__contenido {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
+/*
+ * Portal (con sesión): sin split. La imagen empieza justo debajo de la barra
+ * y se desvanece de arriba hacia abajo con una máscara: arriba se ve a
+ * --fondo-opacidad y abajo desaparece por completo, dejando el fondo liso.
+ */
+.portal {
+    min-height: 100vh;
+    min-height: 100dvh;
 }
 
-.split__principal {
-    flex: 1;
-    padding: clamp(24px, 4vw, 56px);
+.portal__cuerpo {
+    position: relative;
+    isolation: isolate;
 }
 
-/* En el login el formulario va centrado en su mitad. */
-.split--login .split__principal {
-    display: grid;
-    place-items: center;
+.portal__fondo {
+    --fondo-opacidad: 0.45;
+
+    position: absolute;
+    inset: 0 0 auto 0;
+    z-index: -1;
+    width: 100%;
+    height: 520px;
+    object-fit: cover;
+    object-position: 60% 35%;
+    opacity: var(--fondo-opacidad);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
+    pointer-events: none;
 }
 
-/* Pantallas angostas: la imagen pasa a ser una franja arriba. */
+.portal__principal {
+    padding: clamp(28px, 5vw, 64px) clamp(16px, 4vw, 56px) 56px;
+}
+
+/* Los textos que quedan sobre la foto usan el color principal para leerse bien. */
+.portal .pantalla__sub,
+.portal .zona-tarjetas__resumen {
+    color: var(--texto);
+    font-weight: 500;
+}
+
 @media (max-width: 860px) {
-    .split--login,
-    .split--portal {
-        grid-template-columns: 1fr;
+    .login-pantalla {
+        --margen-panel: 16px;
+
+        grid-template-columns: minmax(0, 1fr);
     }
 
-    .split__imagen {
-        position: relative;
-        height: 200px;
+    .login-pantalla__panel {
+        padding: 28px 22px;
+        border-radius: 22px;
     }
 
-    .split--portal .split__imagen {
-        height: 112px;
+    /* En celular el panel tapa casi toda la foto, así que se oculta el nombre. */
+    .login-pantalla__marca {
+        display: none;
     }
 
-    .split--portal .split__marca {
-        padding: 32px 16px 12px;
-    }
-
-    .split__principal {
-        padding: 24px 16px 40px;
+    .portal__fondo {
+        height: 340px;
     }
 }
 
@@ -287,9 +323,10 @@ a {
 
 .formulario__error {
     padding: 10px 12px;
+    border-left: 3px solid var(--primario);
     border-radius: 10px;
     background: var(--error-fondo);
-    color: var(--baja);
+    color: var(--error-texto);
     font-size: 0.9375rem;
 }
 
@@ -299,6 +336,7 @@ a {
     display: grid;
     gap: 24px;
     max-width: 1200px;
+    margin-inline: auto;
 }
 
 .pantalla__titulo {
@@ -542,8 +580,200 @@ a {
 }
 
 .aviso--error {
-    border-style: solid;
-    border-color: transparent;
+    border: 0;
+    border-left: 3px solid var(--primario);
     background: var(--error-fondo);
-    color: var(--baja);
+    color: var(--error-texto);
+}
+
+/* 9. Detalle del estado ---------------------------------------------------- */
+
+.detalle {
+    display: grid;
+    gap: 20px;
+}
+
+/*
+ * Seis indicadores en tarjetas pequeñas: tres columnas, así la primera fila
+ * son los saldos y la segunda las operaciones. En celular, dos columnas.
+ */
+.indicadores {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+}
+
+@media (max-width: 640px) {
+    .indicadores {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.indicador {
+    display: grid;
+    gap: 4px;
+    padding: 16px 18px;
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+    background: var(--superficie);
+    box-shadow: var(--sombra);
+}
+
+.indicador__valor {
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.movimientos {
+    gap: 14px;
+}
+
+.movimientos__encabezado {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.movimientos__encabezado h2 {
+    font-size: 1.125rem;
+}
+
+.tabla {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+}
+
+.tabla th {
+    padding: 0 12px 10px;
+    border-bottom: 1px solid var(--borde);
+    color: var(--texto-suave);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-align: left;
+}
+
+.tabla td {
+    padding: 12px;
+    border-bottom: 1px solid var(--borde);
+    vertical-align: top;
+}
+
+.tabla tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.tabla tbody tr:hover td {
+    background: var(--superficie-suave);
+}
+
+.tabla th:first-child,
+.tabla td:first-child {
+    padding-left: 0;
+}
+
+.tabla th:last-child,
+.tabla td:last-child {
+    padding-right: 0;
+}
+
+.tabla .tabla__numero {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.tabla__fecha {
+    color: var(--texto-suave);
+    white-space: nowrap;
+}
+
+.tabla td.variacion--baja {
+    color: var(--texto);
+}
+
+/* Etiqueta con el tipo de movimiento del catálogo (Compra, Retiro ATM, ...). */
+.tipo-movimiento {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--primario-suave);
+    color: var(--primario);
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/*
+ * Celular: cada movimiento se muestra en tres líneas en vez de cinco columnas.
+ *   [Tipo]
+ *   Descripción ............ Monto
+ *   Fecha .......... Saldo: Nuevo saldo
+ * Los títulos de columna se ocultan a la vista, pero los lectores de
+ * pantalla los siguen leyendo.
+ */
+@media (max-width: 640px) {
+    .tabla thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .tabla tbody tr {
+        display: grid;
+        grid-template-areas:
+            'tipo tipo'
+            'descripcion monto'
+            'fecha saldo';
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 2px 12px;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--borde);
+    }
+
+    .tabla tbody tr:last-child {
+        border-bottom: 0;
+    }
+
+    .tabla tbody td {
+        padding: 0;
+        border: 0;
+    }
+
+    .tabla tbody tr:hover td {
+        background: none;
+    }
+
+    .tabla .tabla__tipo {
+        grid-area: tipo;
+        margin-bottom: 4px;
+    }
+
+    .tabla .tabla__descripcion {
+        grid-area: descripcion;
+        font-weight: 600;
+    }
+
+    .tabla .tabla__monto {
+        grid-area: monto;
+        font-weight: 600;
+    }
+
+    .tabla .tabla__fecha {
+        grid-area: fecha;
+        font-size: 0.8125rem;
+    }
+
+    .tabla .tabla__saldo {
+        grid-area: saldo;
+        color: var(--texto-suave);
+        font-size: 0.8125rem;
+    }
+
+    .tabla .tabla__saldo::before {
+        content: 'Saldo ';
+    }
 }

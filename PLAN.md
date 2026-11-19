@@ -33,14 +33,16 @@ Para revisar en los días 2 y 3:
 - [x] Pantalla de login (sesión guardada en el front con el IdUsuario, en sessionStorage).
 - [x] Selección de cuenta (el cliente puede tener varias).
 - [x] Lista de estados de cuenta, del más reciente al más antiguo.
-- Layout: split grid con la imagen del banco a la izquierda y el contenido a la
-  derecha; las cuentas y los estados se muestran en un masonry grid.
+- Layout: en el login la imagen del banco cubre la pantalla y el formulario flota
+  a la izquierda; en las demás pantallas la imagen se desvanece debajo de la barra
+  superior. Las cuentas y los estados se muestran en un masonry grid.
   Código en `web/src/` (`layout.ts`, `masonry.ts`, `vistas/`).
-- [ ] Detalle del estado: fecha, saldo mínimo, saldo inicial/final,
-      cantidad de operaciones ATM, cajero humano y Sinpe.
-- [ ] Tabla de movimientos en orden cronológico: fecha, monto (moneda de la cuenta),
-      descripción y nuevo saldo.
-- [ ] Logout, manejo de errores y estilos básicos.
+- [x] Detalle del estado (`vistas/detalle.ts`): período, fecha de corte, saldo mínimo,
+      saldo inicial/final, cantidad de operaciones ATM, cajero humano y Sinpe.
+- [x] Tabla de movimientos en orden cronológico: fecha, descripción, monto (moneda de
+      la cuenta, con + o − según cómo cambió el saldo) y nuevo saldo. En celular cada
+      movimiento se muestra en dos líneas.
+- [x] Logout, manejo de errores (sin sesión, estado ajeno o inexistente, API caída) y estilos.
 
 ## Día 3 – 20 nov: verificación y entrega
 

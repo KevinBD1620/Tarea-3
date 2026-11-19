@@ -41,6 +41,45 @@ export interface EstadoCuenta {
     SaldoMinimo: number;
 }
 
+/** Resumen de un estado de cuenta (primer resultado de sp_ConsultarMovimientosEstado). */
+export interface ResumenEstado {
+    /** Fecha en formato AAAA-MM-DD. */
+    FechaInicio: string;
+    /** Fecha de corte (cierre) en formato AAAA-MM-DD. */
+    FechaFin: string;
+    SaldoMinimo: number;
+    SaldoInicial: number;
+    SaldoFinal: number;
+    CantOperacionesATM: number;
+    CantOperacionesHumano: number;
+    /** Envíos más recepciones Sinpe del período. */
+    CantOperacionesSinpe: number;
+    /** Símbolo de la moneda de la cuenta. */
+    Moneda: string;
+}
+
+/** Movimiento de un estado de cuenta (segundo resultado de sp_ConsultarMovimientosEstado). */
+export interface Movimiento {
+    /** Fecha en formato AAAA-MM-DD. */
+    Fecha: string;
+    /** Nombre del tipo de movimiento del catálogo, por ejemplo "Compra" o "Retiro ATM". */
+    TipoMovimiento: string;
+    /** 'Credito' si el movimiento sumó al saldo, 'Debito' si restó. */
+    Accion: 'Credito' | 'Debito';
+    /** Siempre positivo; el signo lo da `Accion`. */
+    Monto: number;
+    /** Descripción que venía en el XML, por ejemplo "Compra Panadería Musmanni". */
+    Descripcion: string;
+    /** Saldo de la cuenta después de aplicar el movimiento. */
+    NuevoSaldo: number;
+}
+
+/** Detalle completo de un estado de cuenta: resumen y movimientos en orden cronológico. */
+export interface DetalleEstado {
+    resumen: ResumenEstado;
+    movimientos: Movimiento[];
+}
+
 /**
  * Error devuelto por la API.
  *
@@ -131,4 +170,12 @@ export function listarCuentas(idUsuario: number): Promise<Cuenta[]> {
  */
 export function listarEstados(idUsuario: number, numeroCuenta: string): Promise<EstadoCuenta[]> {
     return pedir<EstadoCuenta[]>(`/cuentas/${encodeURIComponent(numeroCuenta)}/estados`, { idUsuario });
+}
+
+/**
+ * Devuelve el resumen y los movimientos de un estado de cuenta.
+ * Si el estado no existe o no es de una cuenta del usuario, lanza ApiError con status 404.
+ */
+export function obtenerDetalleEstado(idUsuario: number, idEstado: number): Promise<DetalleEstado> {
+    return pedir<DetalleEstado>(`/estados/${idEstado}`, { idUsuario });
 }

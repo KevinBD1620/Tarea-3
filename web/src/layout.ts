@@ -1,18 +1,31 @@
 /**
- * Estructura general de todas las pantallas: un split grid.
+ * Estructura general de las pantallas. Hay dos variantes:
  *
- *   ┌──────────────┬───────────────────────────────┐
- *   │              │  encabezado (si hay sesión)   │
- *   │   imagen     │                               │
- *   │  del banco   │  contenido de la pantalla     │
- *   │  (fija)      │  (formulario o masonry grid)  │
- *   └──────────────┴───────────────────────────────┘
+ * Login: la imagen del banco ocupa toda la pantalla y el formulario va en
+ * un panel con bordes redondeados que flota encima, del lado izquierdo.
  *
- * En el login la imagen ocupa casi la mitad; con sesión abierta se angosta
- * para dejarle espacio a las tarjetas. En pantallas pequeñas la imagen pasa
- * a ser una franja arriba del contenido (ver style.css).
+ *   ┌───────────────────────────────────────────────┐
+ *   │ ┌──────────┐                                  │
+ *   │ │  panel   │       imagen del banco           │
+ *   │ │  login   │       (toda la pantalla)         │
+ *   │ └──────────┘                                  │
+ *   └───────────────────────────────────────────────┘
+ *
+ * Portal (con sesión): sin split. Arriba va la barra con el usuario y el
+ * botón de cerrar sesión. Debajo de la barra empieza la imagen del banco,
+ * que se va desvaneciendo de arriba hacia abajo hasta quedar el fondo liso;
+ * el contenido (títulos y masonry grid) va encima.
+ *
+ *   ┌───────────────────────────────────────────────┐
+ *   │ barra: Mis cuentas            Ana  [Cerrar]   │
+ *   ├───────────────────────────────────────────────┤
+ *   │ ▓▓▓▓▓▓▓▓ imagen ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ │
+ *   │ ▒▒▒▒▒▒▒ contenido encima ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒ │
+ *   │ ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ │
+ *   │                 fondo liso                    │
+ *   └───────────────────────────────────────────────┘
  */
-import imagenBanco from './assets/banco.jpeg';
+import imagenBanco from './assets/image.png';
 import * as api from './api.ts';
 import type { Usuario } from './api.ts';
 import { h } from './dom.ts';
@@ -21,40 +34,51 @@ import { primerNombre } from './formato.ts';
 import { navegar, rutas } from './navegacion.ts';
 import { borrarSesion } from './sesion.ts';
 
-/** `login`: imagen grande, sin encabezado. `portal`: imagen angosta y encabezado con el usuario. */
-export type VarianteLayout = 'login' | 'portal';
-
 /**
- * Crea el split grid: la imagen a la izquierda y el contenido a la derecha.
- * Si se pasa `usuario`, arriba del contenido se muestra el encabezado con su
- * nombre y el botón para cerrar sesión.
+ * Pantalla de login: la imagen de fondo a pantalla completa y el contenido
+ * (el formulario) dentro del panel flotante de la izquierda.
  */
-export function crearLayout(variante: VarianteLayout, contenido: Hijo, usuario?: Usuario): HTMLElement {
+export function crearLayoutLogin(contenido: Hijo): HTMLElement {
     return h(
         'div',
-        { class: `split split--${variante}` },
-        h(
-            'aside',
-            { class: 'split__imagen' },
-            h('img', { src: imagenBanco, alt: 'Fachada de un edificio con el letrero BANK' }),
-            h(
-                'div',
-                { class: 'split__marca' },
-                h('span', { class: 'split__marca-titulo' }, 'Cuentas de Ahorro'),
-                h('span', { class: 'split__marca-sub' }, 'Portal del cliente'),
-            ),
-        ),
+        { class: 'login-pantalla' },
+        h('img', {
+            class: 'login-pantalla__imagen',
+            src: imagenBanco,
+            alt: 'Fachada de un edificio con el letrero BANK',
+        }),
+        h('main', { class: 'login-pantalla__panel', id: 'contenido' }, contenido),
         h(
             'div',
-            { class: 'split__contenido' },
-            usuario ? crearEncabezado(usuario) : null,
-            h('main', { class: 'split__principal', id: 'contenido' }, contenido),
+            { class: 'login-pantalla__marca', 'aria-hidden': 'true' },
+            h('span', { class: 'login-pantalla__marca-titulo' }, 'Cuentas de Ahorro'),
+            h('span', { class: 'login-pantalla__marca-sub' }, 'Portal del cliente'),
         ),
     );
 }
 
 /**
- * Barra superior del portal: nombre de la persona y botón "Cerrar sesión".
+ * Pantallas con sesión abierta: barra superior y, debajo, el contenido sobre
+ * la imagen del banco que se desvanece hacia abajo.
+ * La imagen es solo decorativa (alt vacío), así que los lectores de pantalla la omiten.
+ */
+export function crearLayoutPortal(contenido: Hijo, usuario: Usuario): HTMLElement {
+    return h(
+        'div',
+        { class: 'portal' },
+        crearEncabezado(usuario),
+        h(
+            'div',
+            { class: 'portal__cuerpo' },
+            h('img', { class: 'portal__fondo', src: imagenBanco, alt: '' }),
+            h('main', { class: 'portal__principal', id: 'contenido' }, contenido),
+        ),
+    );
+}
+
+/**
+ * Barra superior del portal: enlace a "Mis cuentas", nombre de la persona y
+ * botón "Cerrar sesión".
  *
  * Al cerrar sesión primero se avisa a la API (para que quede en la bitácora)
  * y después se borra la sesión del navegador. Si la API no responde, la sesión

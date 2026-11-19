@@ -10,17 +10,24 @@
 export type Ruta =
     | { pantalla: 'login' }
     | { pantalla: 'cuentas' }
-    | { pantalla: 'estados'; numeroCuenta: string };
+    | { pantalla: 'estados'; numeroCuenta: string }
+    | { pantalla: 'detalle'; numeroCuenta: string; idEstado: number };
 
 /** Arma el hash de cada pantalla, para usarlo en enlaces (href) o en navegar(). */
 export const rutas = {
     login: () => '#/login',
     cuentas: () => '#/cuentas',
     estados: (numeroCuenta: string) => `#/cuentas/${encodeURIComponent(numeroCuenta)}`,
+    detalle: (numeroCuenta: string, idEstado: number) =>
+        `#/cuentas/${encodeURIComponent(numeroCuenta)}/estados/${idEstado}`,
 };
 
 /**
- * Lee el hash actual y dice qué pantalla corresponde.
+ * Lee el hash actual y dice qué pantalla corresponde:
+ *   #/login                          → login
+ *   #/cuentas                        → lista de cuentas
+ *   #/cuentas/11000001               → estados de esa cuenta
+ *   #/cuentas/11000001/estados/28    → detalle del estado 28
  * Cualquier ruta desconocida lleva a la lista de cuentas
  * (y main.ts manda al login si no hay sesión).
  */
@@ -28,7 +35,12 @@ export function leerRuta(hash: string = location.hash): Ruta {
     const partes = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
     if (partes[0] === 'login') return { pantalla: 'login' };
     if (partes[0] === 'cuentas' && partes[1]) {
-        return { pantalla: 'estados', numeroCuenta: decodeURIComponent(partes[1]) };
+        const numeroCuenta = decodeURIComponent(partes[1]);
+        const idEstado = Number(partes[3]);
+        if (partes[2] === 'estados' && Number.isInteger(idEstado) && idEstado > 0) {
+            return { pantalla: 'detalle', numeroCuenta, idEstado };
+        }
+        return { pantalla: 'estados', numeroCuenta };
     }
     return { pantalla: 'cuentas' };
 }
