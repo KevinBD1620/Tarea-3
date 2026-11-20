@@ -47,8 +47,8 @@ Si se prefiere correr los scripts uno por uno, el orden es este:
 | 6 | `sql/spAbrirCerrarCuenta.sql` | `sp_AbrirEstadoCuenta`, `sp_CerrarEstadoCuenta` |
 | 7 | `sql/spFecha.sql` | `sp_ProcesarFecha` |
 | 8 | `sql/spEjecutarSimulacion.sql` | `sp_EjecutarSimulacion` |
-| 9 | `sql/spPortalConsultas.sql` | Consultas del portal |
-| 10 | `sql/spLogin.sql` | `sp_Login`, `sp_Logout` |
+| 9 | `sql/spLogin.sql` | `sp_Login`, `sp_Logout`, validación de sesión y de acceso a cuentas |
+| 10 | `sql/spPortalConsultas.sql` | Consultas del portal |
 | 11 | `sql/spBeneficiarios.sql` | Listar, agregar, actualizar y eliminar beneficiarios |
 
 
@@ -136,7 +136,8 @@ Los usuarios y sus claves vienen en los nodos `<Usuario>` de `XML/OperacionesTar
 | `#/cuentas/:numero/estados/:id` | Detalle: saldos, operaciones ATM/cajero humano/Sinpe y movimientos |
 | `#/cuentas/:numero/beneficiarios` | Beneficiarios: agregar (máximo 3), editar nombre, parentesco o porcentaje, eliminar; alerta si los porcentajes no suman 100 |
 
-Toda validación de reglas está en los SPs; la API solo reenvía los datos. En el portal
+Toda validación está en los SPs, incluida la sesión (`sp_ValidarSesion`): la API reenvía
+los datos tal como llegan, sin tipos ni reglas, y los SPs convierten y validan. En el portal
 solo se revisa el formato de los campos antes de enviarlos. Cada cambio a un beneficiario
 queda en `BitacoraEvento` con el JSON de antes y de después.
 

@@ -17,6 +17,7 @@ import {
     crearPestanasCuenta,
     manejarSesionVencida,
     mensajeCargando,
+    mensajeCuentaNoDisponible,
     mensajeError,
     mensajeVacio,
     textoError,
@@ -56,16 +57,18 @@ export function crearVistaEstados(usuario: Usuario, numeroCuenta: string): HTMLE
             ]);
             const cuenta = cuentas.find((c) => c.NumeroCuenta === numeroCuenta);
             if (!cuenta) {
-                reemplazarContenido(
-                    zona,
-                    mensajeVacio('Cuenta no disponible', 'Esta cuenta no existe o no está entre las cuentas que usted puede consultar.'),
-                );
+                reemplazarContenido(zona, mensajeCuentaNoDisponible());
                 return;
             }
             dibujarTitulo(titulo, numeroCuenta, cuenta);
             mostrarEstados(zona, estados, cuenta);
         } catch (e) {
             if (manejarSesionVencida(e)) return;
+            // La base responde 403 si la cuenta no existe o no es del usuario.
+            if (e instanceof api.ApiError && e.status === 403) {
+                reemplazarContenido(zona, mensajeCuentaNoDisponible());
+                return;
+            }
             reemplazarContenido(zona, mensajeError(textoError(e), cargar));
         }
     }

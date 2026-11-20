@@ -223,7 +223,7 @@ export function listarCuentas(idUsuario: number): Promise<Cuenta[]> {
 
 /**
  * Devuelve los estados de una cuenta, del más reciente al más antiguo.
- * Si la cuenta no le pertenece al usuario, la lista viene vacía.
+ * Si la cuenta no existe o no es del usuario, lanza ApiError con status 403.
  */
 export function listarEstados(idUsuario: number, numeroCuenta: string): Promise<EstadoCuenta[]> {
     return pedir<EstadoCuenta[]>(`/cuentas/${encodeURIComponent(numeroCuenta)}/estados`, { idUsuario });

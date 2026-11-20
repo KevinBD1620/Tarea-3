@@ -20,6 +20,7 @@ import {
     crearPestanasCuenta,
     manejarSesionVencida,
     mensajeCargando,
+    mensajeCuentaNoDisponible,
     mensajeError,
     mensajeVacio,
     textoError,
@@ -72,10 +73,7 @@ export function crearVistaBeneficiarios(usuario: Usuario, numeroCuenta: string):
         } catch (e) {
             if (manejarSesionVencida(e)) return;
             if (e instanceof api.ApiError && e.status === 403) {
-                reemplazarContenido(
-                    zona,
-                    mensajeVacio('Cuenta no disponible', 'Esta cuenta no existe o no está entre las cuentas que usted puede consultar.'),
-                );
+                reemplazarContenido(zona, mensajeCuentaNoDisponible());
                 return;
             }
             reemplazarContenido(zona, mensajeError(textoError(e), cargar));

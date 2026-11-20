@@ -31,10 +31,10 @@ PRINT '7/11 Procesar fecha';
 :r sql/spFecha.sql
 PRINT '8/11 Ejecutar simulación';
 :r sql/spEjecutarSimulacion.sql
-PRINT '9/11 Consultas del portal';
-:r sql/spPortalConsultas.sql
-PRINT '10/11 Login y logout';
+PRINT '9/11 Sesión: login, logout y acceso a cuentas';
 :r sql/spLogin.sql
+PRINT '10/11 Consultas del portal';
+:r sql/spPortalConsultas.sql
 PRINT '11/11 Beneficiarios';
 :r sql/spBeneficiarios.sql
 PRINT 'Instalación terminada.';

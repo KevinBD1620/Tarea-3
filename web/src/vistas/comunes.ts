@@ -22,6 +22,14 @@ export function mensajeVacio(titulo: string, detalle: string): HTMLElement {
     );
 }
 
+/** Aviso para cuando la base responde que la cuenta no existe o no es del usuario (403). */
+export function mensajeCuentaNoDisponible(): HTMLElement {
+    return mensajeVacio(
+        'Cuenta no disponible',
+        'Esta cuenta no existe o no está entre las cuentas que usted puede consultar.',
+    );
+}
+
 /**
  * Mensaje de error con un botón para volver a intentar.
  * `reintentar` vuelve a hacer el pedido que falló.

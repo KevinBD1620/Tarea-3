@@ -1,16 +1,15 @@
 """API del portal del cliente. Cada endpoint llama a un SP; no hay SQL suelto aquí.
 
-La capa lógica no valida reglas: solo reenvía los datos al SP y devuelve su respuesta.
-Los modelos de Pydantic solo describen la forma del JSON que llega (todos los
-campos son opcionales); las reglas (largos, formatos, máximo de beneficiarios)
-las revisa el SP.
+La capa lógica no valida nada: reenvía los datos al SP tal como llegan y devuelve
+su respuesta. Los cuerpos JSON se leen como diccionarios sin tipos, y los Id de la
+URL y del header solo se convierten a número; si no lo son, se manda NULL y el SP
+responde con su propio error (sesión inválida, no encontrado, dato inválido).
 """
-from datetime import date
+from typing import Any
 
 import pyodbc
-from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi import Body, FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
 
 from .db import ejecutar_sp, mensaje_error_sql, numero_error_sql
 
@@ -19,38 +18,22 @@ app = FastAPI(title="Portal Cuentas de Ahorro")
 # Errores de los SPs que tienen un código HTTP propio; el resto de 50000+ es 400.
 STATUS_POR_ERROR_SQL = {50401: 401, 50403: 403, 50404: 404}
 
+# Mayor valor que cabe en una columna INT de SQL Server.
+MAXIMO_INT = 2_147_483_647
 
-class LoginBody(BaseModel):
-    usuario: str = ""
-    clave: str = ""
-
-
-class BeneficiarioNuevoBody(BaseModel):
-    """Datos para agregar un beneficiario (sp_AgregarBeneficiario)."""
-    nombre: str | None = None
-    idParentezco: int | None = None
-    porcentaje: int | None = None
-    fechaNacimiento: date | None = None
-    idTipoDocuIdentidad: int | None = None
-    valorDocumentoIdentidad: str | None = None
-    email: str | None = None
-    telefono1: str | None = None
-    telefono2: str | None = None
+CuerpoJson = dict[str, Any]
 
 
-class BeneficiarioCambioBody(BaseModel):
-    """Datos que se pueden cambiar de un beneficiario (sp_ActualizarBeneficiario)."""
-    nombre: str | None = None
-    idParentezco: int | None = None
-    porcentaje: int | None = None
+def a_entero(valor: str | None) -> int | None:
+    """Convierte un Id recibido como texto (URL o header) a número para el SP.
 
-
-def id_usuario(x_usuario_id: str | None) -> int:
-    """El portal manda el IdUsuario que obtuvo en el login en el header X-Usuario-Id."""
-    try:
-        return int(x_usuario_id or "")
-    except ValueError:
-        raise HTTPException(status_code=401, detail="Debe iniciar sesión.")
+    No decide nada: si el texto no es un número que quepa en INT devuelve None,
+    y el SP responde con su propio error.
+    """
+    if valor is None or not valor.strip().isdigit():
+        return None
+    numero = int(valor)
+    return numero if numero <= MAXIMO_INT else None
 
 
 def ip(request: Request) -> str | None:
@@ -72,6 +55,7 @@ def error_sql(_request: Request, err: pyodbc.Error):
 
 @app.exception_handler(HTTPException)
 def error_http(_request: Request, err: HTTPException):
+    # Errores propios de FastAPI (por ejemplo, ruta inexistente) con el mismo formato.
     return JSONResponse(status_code=err.status_code, content={"error": err.detail})
 
 
@@ -83,11 +67,11 @@ def health():
 
 
 @app.post("/api/login")
-def login(body: LoginBody, request: Request):
+def login(request: Request, body: CuerpoJson = Body(default_factory=dict)):
     [usuario] = ejecutar_sp(
         "dbo.sp_Login",
-        inNombreUsuario=body.usuario,
-        inClave=body.clave,
+        inNombreUsuario=body.get("usuario"),
+        inClave=body.get("clave"),
         inIP=ip(request),
     )
     return usuario[0]
@@ -95,13 +79,13 @@ def login(body: LoginBody, request: Request):
 
 @app.post("/api/logout")
 def logout(request: Request, x_usuario_id: str | None = Header(None)):
-    ejecutar_sp("dbo.sp_Logout", inIdUsuario=id_usuario(x_usuario_id), inIP=ip(request))
+    ejecutar_sp("dbo.sp_Logout", inIdUsuario=a_entero(x_usuario_id), inIP=ip(request))
     return {"ok": True}
 
 
 @app.get("/api/cuentas")
 def cuentas(x_usuario_id: str | None = Header(None)):
-    [lista] = ejecutar_sp("dbo.sp_ListarCuentasUsuario", inIdUsuario=id_usuario(x_usuario_id))
+    [lista] = ejecutar_sp("dbo.sp_ListarCuentasUsuario", inIdUsuario=a_entero(x_usuario_id))
     return lista
 
 
@@ -110,22 +94,20 @@ def estados(numero: str, request: Request, x_usuario_id: str | None = Header(Non
     [lista] = ejecutar_sp(
         "dbo.sp_ConsultarEstadosCuenta",
         inNumeroCuenta=numero,
-        inIdUsuario=id_usuario(x_usuario_id),
+        inIdUsuario=a_entero(x_usuario_id),
         inIP=ip(request),
     )
     return lista
 
 
 @app.get("/api/estados/{id_estado}")
-def detalle_estado(id_estado: int, request: Request, x_usuario_id: str | None = Header(None)):
+def detalle_estado(id_estado: str, request: Request, x_usuario_id: str | None = Header(None)):
     resumen, movimientos = ejecutar_sp(
         "dbo.sp_ConsultarMovimientosEstado",
-        inIdEstadoCuenta=id_estado,
-        inIdUsuario=id_usuario(x_usuario_id),
+        inIdEstadoCuenta=a_entero(id_estado),
+        inIdUsuario=a_entero(x_usuario_id),
         inIP=ip(request),
     )
-    if not resumen:
-        raise HTTPException(status_code=404, detail="Estado de cuenta no encontrado.")
     return {"resumen": resumen[0], "movimientos": movimientos}
 
 
@@ -141,7 +123,7 @@ def beneficiarios(numero: str, x_usuario_id: str | None = Header(None)):
     [lista] = ejecutar_sp(
         "dbo.sp_ListarBeneficiarios",
         inNumeroCuenta=numero,
-        inIdUsuario=id_usuario(x_usuario_id),
+        inIdUsuario=a_entero(x_usuario_id),
     )
     return lista
 
@@ -149,53 +131,53 @@ def beneficiarios(numero: str, x_usuario_id: str | None = Header(None)):
 @app.post("/api/cuentas/{numero}/beneficiarios", status_code=201)
 def agregar_beneficiario(
     numero: str,
-    body: BeneficiarioNuevoBody,
     request: Request,
+    body: CuerpoJson = Body(default_factory=dict),
     x_usuario_id: str | None = Header(None),
 ):
     [[nuevo]] = ejecutar_sp(
         "dbo.sp_AgregarBeneficiario",
-        inIdUsuario=id_usuario(x_usuario_id),
+        inIdUsuario=a_entero(x_usuario_id),
         inIP=ip(request),
         inNumeroCuenta=numero,
-        inNombre=body.nombre,
-        inIdParentezco=body.idParentezco,
-        inPorcentaje=body.porcentaje,
-        inFechaNacimiento=body.fechaNacimiento,
-        inIdTipoDocuIdentidad=body.idTipoDocuIdentidad,
-        inValorDocumentoIdentidad=body.valorDocumentoIdentidad,
-        inEmail=body.email,
-        inTelefono1=body.telefono1,
-        inTelefono2=body.telefono2,
+        inNombre=body.get("nombre"),
+        inIdParentezco=body.get("idParentezco"),
+        inPorcentaje=body.get("porcentaje"),
+        inFechaNacimiento=body.get("fechaNacimiento"),
+        inIdTipoDocuIdentidad=body.get("idTipoDocuIdentidad"),
+        inValorDocumentoIdentidad=body.get("valorDocumentoIdentidad"),
+        inEmail=body.get("email"),
+        inTelefono1=body.get("telefono1"),
+        inTelefono2=body.get("telefono2"),
     )
     return nuevo
 
 
 @app.put("/api/beneficiarios/{id_beneficiario}")
 def actualizar_beneficiario(
-    id_beneficiario: int,
-    body: BeneficiarioCambioBody,
+    id_beneficiario: str,
     request: Request,
+    body: CuerpoJson = Body(default_factory=dict),
     x_usuario_id: str | None = Header(None),
 ):
     ejecutar_sp(
         "dbo.sp_ActualizarBeneficiario",
-        inIdUsuario=id_usuario(x_usuario_id),
+        inIdUsuario=a_entero(x_usuario_id),
         inIP=ip(request),
-        inIdBeneficiario=id_beneficiario,
-        inNombre=body.nombre,
-        inIdParentezco=body.idParentezco,
-        inPorcentaje=body.porcentaje,
+        inIdBeneficiario=a_entero(id_beneficiario),
+        inNombre=body.get("nombre"),
+        inIdParentezco=body.get("idParentezco"),
+        inPorcentaje=body.get("porcentaje"),
     )
     return {"ok": True}
 
 
 @app.delete("/api/beneficiarios/{id_beneficiario}")
-def eliminar_beneficiario(id_beneficiario: int, request: Request, x_usuario_id: str | None = Header(None)):
+def eliminar_beneficiario(id_beneficiario: str, request: Request, x_usuario_id: str | None = Header(None)):
     ejecutar_sp(
         "dbo.sp_EliminarBeneficiario",
-        inIdUsuario=id_usuario(x_usuario_id),
+        inIdUsuario=a_entero(x_usuario_id),
         inIP=ip(request),
-        inIdBeneficiario=id_beneficiario,
+        inIdBeneficiario=a_entero(id_beneficiario),
     )
     return {"ok": True}

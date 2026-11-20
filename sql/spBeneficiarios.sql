@@ -7,7 +7,10 @@ GO
 --   sp_AgregarBeneficiario         -> máximo 3 activos por cuenta
 --   sp_ActualizarBeneficiario      -> nombre, parentesco o porcentaje
 --   sp_EliminarBeneficiario        -> eliminación lógica (FlagActivo = 0 + fecha)
--- Toda la validación de reglas está aquí; la capa lógica solo reenvía los datos.
+-- Toda la validación está aquí; la capa lógica solo reenvía los datos tal como
+-- llegan. Por eso los números y la fecha se reciben como texto y se convierten
+-- aquí con TRY_CONVERT: si no son válidos, el SP responde con su propio error.
+-- Usan sp_ValidarSesion y fn_UsuarioPuedeVerCuenta, que están en spLogin.sql.
 -- Cada cambio se registra en BitacoraEvento con el JSON de antes y de después,
 -- en la misma transacción que el cambio.
 --
@@ -47,26 +50,6 @@ BEGIN
 END
 GO
 
--- 1 si el usuario puede ver la cuenta (es administrador o la tiene en UsuarioPuedeVer).
-CREATE OR ALTER FUNCTION dbo.fn_UsuarioPuedeVerCuenta
-(
-    @inIdUsuario    INT,
-    @inIdCuenta     INT
-)
-RETURNS BIT
-AS
-BEGIN
-    RETURN CASE
-               WHEN EXISTS (SELECT 1 FROM dbo.Usuario AS u
-                            WHERE u.Id = @inIdUsuario AND u.EsAdministrador = 1)
-                 OR EXISTS (SELECT 1 FROM dbo.UsuarioPuedeVer AS uv
-                            WHERE uv.IdUsuario = @inIdUsuario AND uv.IdCuenta = @inIdCuenta)
-               THEN 1
-               ELSE 0
-           END;
-END
-GO
-
 -- Catálogos para el formulario: resultado 1 parentescos, resultado 2 tipos de documento.
 CREATE OR ALTER PROCEDURE dbo.sp_ListarCatalogosBeneficiario
 AS
@@ -91,6 +74,8 @@ BEGIN
     SET NOCOUNT ON;
 
     DECLARE @idCuenta INT;
+
+    EXEC dbo.sp_ValidarSesion @inIdUsuario;
 
     SELECT @idCuenta = c.Id
     FROM dbo.Cuenta AS c
@@ -131,10 +116,10 @@ CREATE OR ALTER PROCEDURE dbo.sp_AgregarBeneficiario
     @inIP                       VARCHAR(45),
     @inNumeroCuenta             VARCHAR(20),
     @inNombre                   VARCHAR(200),
-    @inIdParentezco             INT,
-    @inPorcentaje               INT,
-    @inFechaNacimiento          DATE,
-    @inIdTipoDocuIdentidad      INT,
+    @inIdParentezco             VARCHAR(50),
+    @inPorcentaje               VARCHAR(50),
+    @inFechaNacimiento          VARCHAR(50),
+    @inIdTipoDocuIdentidad      VARCHAR(50),
     @inValorDocumentoIdentidad  VARCHAR(200),
     @inEmail                    VARCHAR(200),
     @inTelefono1                VARCHAR(200),
@@ -144,9 +129,15 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
-    DECLARE @idCuenta       INT;
-    DECLARE @idPersona      INT;
-    DECLARE @idBeneficiario INT;
+    DECLARE @idCuenta           INT;
+    DECLARE @idPersona          INT;
+    DECLARE @idBeneficiario     INT;
+    DECLARE @idParentezco       INT = TRY_CONVERT(INT, @inIdParentezco);
+    DECLARE @porcentaje         INT = TRY_CONVERT(INT, @inPorcentaje);
+    DECLARE @fechaNacimiento    DATE = TRY_CONVERT(DATE, @inFechaNacimiento, 23);
+    DECLARE @idTipoDocumento    INT = TRY_CONVERT(INT, @inIdTipoDocuIdentidad);
+
+    EXEC dbo.sp_ValidarSesion @inIdUsuario;
 
     SET @inNombre = LTRIM(RTRIM(@inNombre));
     SET @inValorDocumentoIdentidad = LTRIM(RTRIM(@inValorDocumentoIdentidad));
@@ -164,16 +155,16 @@ BEGIN
     IF @inNombre IS NULL OR @inNombre = '' OR LEN(@inNombre) > 64
         THROW 50410, 'El nombre es obligatorio y puede tener hasta 64 caracteres.', 1;
 
-    IF NOT EXISTS (SELECT 1 FROM dbo.Parentezco WHERE Id = @inIdParentezco)
+    IF NOT EXISTS (SELECT 1 FROM dbo.Parentezco WHERE Id = @idParentezco)
         THROW 50411, 'El parentesco seleccionado no existe.', 1;
 
-    IF @inPorcentaje IS NULL OR @inPorcentaje < 1 OR @inPorcentaje > 100
+    IF @porcentaje IS NULL OR @porcentaje < 1 OR @porcentaje > 100
         THROW 50412, 'El porcentaje debe ser un entero entre 1 y 100.', 1;
 
-    IF @inFechaNacimiento IS NULL OR @inFechaNacimiento > CAST(GETDATE() AS DATE)
-        THROW 50413, 'La fecha de nacimiento es obligatoria y no puede ser futura.', 1;
+    IF @fechaNacimiento IS NULL OR @fechaNacimiento > CAST(GETDATE() AS DATE)
+        THROW 50413, 'La fecha de nacimiento es obligatoria, debe ser una fecha válida (AAAA-MM-DD) y no puede ser futura.', 1;
 
-    IF NOT EXISTS (SELECT 1 FROM dbo.TipoDocuIdentidad WHERE Id = @inIdTipoDocuIdentidad)
+    IF NOT EXISTS (SELECT 1 FROM dbo.TipoDocuIdentidad WHERE Id = @idTipoDocumento)
         THROW 50414, 'El tipo de documento seleccionado no existe.', 1;
 
     IF @inValorDocumentoIdentidad IS NULL OR @inValorDocumentoIdentidad = ''
@@ -211,14 +202,14 @@ BEGIN
             (IdTipoDocuIdentidad, ValorDocumentoIdentidad, Nombre, FechaNacimiento,
              Email, Telefono1, Telefono2)
         VALUES
-            (@inIdTipoDocuIdentidad, @inValorDocumentoIdentidad, @inNombre, @inFechaNacimiento,
+            (@idTipoDocumento, @inValorDocumentoIdentidad, @inNombre, @fechaNacimiento,
              @inEmail, @inTelefono1, @inTelefono2);
 
         SET @idPersona = SCOPE_IDENTITY();
     END
 
     INSERT INTO dbo.Beneficiario (IdCuenta, IdPersona, IdParentezco, Porcentaje)
-    VALUES (@idCuenta, @idPersona, @inIdParentezco, @inPorcentaje);
+    VALUES (@idCuenta, @idPersona, @idParentezco, @porcentaje);
 
     SET @idBeneficiario = SCOPE_IDENTITY();
 
@@ -243,8 +234,8 @@ CREATE OR ALTER PROCEDURE dbo.sp_ActualizarBeneficiario
     @inIP               VARCHAR(45),
     @inIdBeneficiario   INT,
     @inNombre           VARCHAR(200),
-    @inIdParentezco     INT,
-    @inPorcentaje       INT
+    @inIdParentezco     VARCHAR(50),
+    @inPorcentaje       VARCHAR(50)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -257,6 +248,10 @@ BEGIN
     DECLARE @porcentajeActual   INT;
     DECLARE @datosAntes         NVARCHAR(MAX);
     DECLARE @tipoOperacion      VARCHAR(50);
+    DECLARE @idParentezco       INT = TRY_CONVERT(INT, @inIdParentezco);
+    DECLARE @porcentaje         INT = TRY_CONVERT(INT, @inPorcentaje);
+
+    EXEC dbo.sp_ValidarSesion @inIdUsuario;
 
     SET @inNombre = LTRIM(RTRIM(@inNombre));
 
@@ -276,19 +271,19 @@ BEGIN
     IF @inNombre IS NULL OR @inNombre = '' OR LEN(@inNombre) > 64
         THROW 50410, 'El nombre es obligatorio y puede tener hasta 64 caracteres.', 1;
 
-    IF NOT EXISTS (SELECT 1 FROM dbo.Parentezco WHERE Id = @inIdParentezco)
+    IF NOT EXISTS (SELECT 1 FROM dbo.Parentezco WHERE Id = @idParentezco)
         THROW 50411, 'El parentesco seleccionado no existe.', 1;
 
-    IF @inPorcentaje IS NULL OR @inPorcentaje < 1 OR @inPorcentaje > 100
+    IF @porcentaje IS NULL OR @porcentaje < 1 OR @porcentaje > 100
         THROW 50412, 'El porcentaje debe ser un entero entre 1 y 100.', 1;
 
     IF @inNombre = @nombreActual
-        AND @inIdParentezco = @parentezcoActual
-        AND @inPorcentaje = @porcentajeActual
+        AND @idParentezco = @parentezcoActual
+        AND @porcentaje = @porcentajeActual
         RETURN;
 
     SET @tipoOperacion = CASE
-                             WHEN @inNombre = @nombreActual AND @inIdParentezco = @parentezcoActual
+                             WHEN @inNombre = @nombreActual AND @idParentezco = @parentezcoActual
                              THEN 'Actualizar porcentaje de beneficiario'
                              ELSE 'Actualizar beneficiario'
                          END;
@@ -303,8 +298,8 @@ BEGIN
         AND Nombre <> @inNombre;
 
     UPDATE dbo.Beneficiario
-    SET IdParentezco = @inIdParentezco,
-        Porcentaje   = @inPorcentaje
+    SET IdParentezco = @idParentezco,
+        Porcentaje   = @porcentaje
     WHERE Id = @inIdBeneficiario;
 
     INSERT INTO dbo.BitacoraEvento (IdUsuario, IdTipoOperacion, IP, FechaHora, DatosAntes, DatosDespues)
@@ -328,6 +323,8 @@ BEGIN
 
     DECLARE @idCuenta   INT;
     DECLARE @datosAntes NVARCHAR(MAX);
+
+    EXEC dbo.sp_ValidarSesion @inIdUsuario;
 
     SELECT @idCuenta = b.IdCuenta
     FROM dbo.Beneficiario AS b
