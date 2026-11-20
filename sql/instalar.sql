@@ -15,24 +15,26 @@
 
 :on error exit
 
-PRINT '1/10 Base de datos';
+PRINT '1/11 Base de datos';
 :r sql/crearBase.sql
-PRINT '2/10 Tablas';
+PRINT '2/11 Tablas';
 :r sql/creaTablas.sql
-PRINT '3/10 Trigger del primer estado de cuenta';
+PRINT '3/11 Trigger del primer estado de cuenta';
 :r sql/trigger.sql
-PRINT '4/10 Carga de catálogos';
+PRINT '4/11 Carga de catálogos';
 :r sql/cargarXML.sql
-PRINT '5/10 Aplicar movimiento';
+PRINT '5/11 Aplicar movimiento';
 :r sql/spAplicarMovimiento.sql
-PRINT '6/10 Abrir y cerrar estados de cuenta';
+PRINT '6/11 Abrir y cerrar estados de cuenta';
 :r sql/spAbrirCerrarCuenta.sql
-PRINT '7/10 Procesar fecha';
+PRINT '7/11 Procesar fecha';
 :r sql/spFecha.sql
-PRINT '8/10 Ejecutar simulación';
+PRINT '8/11 Ejecutar simulación';
 :r sql/spEjecutarSimulacion.sql
-PRINT '9/10 Consultas del portal';
+PRINT '9/11 Consultas del portal';
 :r sql/spPortalConsultas.sql
-PRINT '10/10 Login y logout';
+PRINT '10/11 Login y logout';
 :r sql/spLogin.sql
+PRINT '11/11 Beneficiarios';
+:r sql/spBeneficiarios.sql
 PRINT 'Instalación terminada.';

@@ -11,7 +11,6 @@ sql/    Scripts de la base de datos (tablas, trigger, SPs)
 XML/    Datos de entrada: catálogos y operaciones de la simulación
 api/    API en Python (FastAPI) que llama a los SPs del portal
 web/    Portal web (Vite + TypeScript)
-PLAN.md Plan de trabajo por día
 ```
 
 ## Requisitos
@@ -50,6 +49,7 @@ Si se prefiere correr los scripts uno por uno, el orden es este:
 | 8 | `sql/spEjecutarSimulacion.sql` | `sp_EjecutarSimulacion` |
 | 9 | `sql/spPortalConsultas.sql` | Consultas del portal |
 | 10 | `sql/spLogin.sql` | `sp_Login`, `sp_Logout` |
+| 11 | `sql/spBeneficiarios.sql` | Listar, agregar, actualizar y eliminar beneficiarios |
 
 
 ## 2. Configurar la conexión de la API
@@ -134,6 +134,11 @@ Los usuarios y sus claves vienen en los nodos `<Usuario>` de `XML/OperacionesTar
 | `#/cuentas` | Cuentas que el usuario puede consultar |
 | `#/cuentas/:numero` | Estados de cuenta, del más reciente al más antiguo |
 | `#/cuentas/:numero/estados/:id` | Detalle: saldos, operaciones ATM/cajero humano/Sinpe y movimientos |
+| `#/cuentas/:numero/beneficiarios` | Beneficiarios: agregar (máximo 3), editar nombre, parentesco o porcentaje, eliminar; alerta si los porcentajes no suman 100 |
+
+Toda validación de reglas está en los SPs; la API solo reenvía los datos. En el portal
+solo se revisa el formato de los campos antes de enviarlos. Cada cambio a un beneficiario
+queda en `BitacoraEvento` con el JSON de antes y de después.
 
 ## Endpoints de la API
 
@@ -142,12 +147,17 @@ que devuelve el login.
 
 | Método | Ruta | SP |
 |--------|------|----|
-| GET | `/api/health` | – (prueba de conexión) |
+| GET | `/api/health` | `sp_ResumenSimulacion` (prueba de conexión) |
 | POST | `/api/login` (`{ "usuario", "clave" }`) | `sp_Login` |
 | POST | `/api/logout` | `sp_Logout` |
 | GET | `/api/cuentas` | `sp_ListarCuentasUsuario` |
 | GET | `/api/cuentas/:numero/estados` | `sp_ConsultarEstadosCuenta` |
 | GET | `/api/estados/:id` | `sp_ConsultarMovimientosEstado` |
+| GET | `/api/catalogos/beneficiario` | `sp_ListarCatalogosBeneficiario` |
+| GET | `/api/cuentas/:numero/beneficiarios` | `sp_ListarBeneficiarios` |
+| POST | `/api/cuentas/:numero/beneficiarios` | `sp_AgregarBeneficiario` |
+| PUT | `/api/beneficiarios/:id` | `sp_ActualizarBeneficiario` |
+| DELETE | `/api/beneficiarios/:id` | `sp_EliminarBeneficiario` (eliminación lógica) |
 
 ## Problemas comunes
 

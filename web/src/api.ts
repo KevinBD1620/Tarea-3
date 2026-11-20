@@ -39,6 +39,63 @@ export interface EstadoCuenta {
     SaldoInicial: number;
     SaldoFinal: number;
     SaldoMinimo: number;
+    InteresesAcumulados: number;
+    CantRetiros: number;
+    CantDepositos: number;
+    CantSinpeEntrantes: number;
+    CantSinpeSalientes: number;
+}
+
+/** Beneficiario activo de una cuenta (sp_ListarBeneficiarios). */
+export interface Beneficiario {
+    IdBeneficiario: number;
+    Nombre: string;
+    IdParentezco: number;
+    /** Nombre del parentesco, por ejemplo "Madre". */
+    Parentesco: string;
+    /** Porcentaje del saldo que recibe; la suma de todos debería ser 100. */
+    Porcentaje: number;
+    IdTipoDocuIdentidad: number;
+    TipoDocumento: string;
+    ValorDocumentoIdentidad: string;
+    /** Fecha en formato AAAA-MM-DD. */
+    FechaNacimiento: string;
+    Email: string;
+    Telefono1: string;
+    Telefono2: string;
+}
+
+/** Elemento de un catálogo (parentescos, tipos de documento). */
+export interface OpcionCatalogo {
+    Id: number;
+    Nombre: string;
+}
+
+/** Catálogos que usa el formulario de beneficiarios. */
+export interface CatalogosBeneficiario {
+    parentescos: OpcionCatalogo[];
+    tiposDocumento: OpcionCatalogo[];
+}
+
+/** Datos para agregar un beneficiario; la base valida cada campo. */
+export interface BeneficiarioNuevo {
+    nombre: string;
+    idParentezco: number;
+    porcentaje: number;
+    /** Fecha en formato AAAA-MM-DD. */
+    fechaNacimiento: string;
+    idTipoDocuIdentidad: number;
+    valorDocumentoIdentidad: string;
+    email: string;
+    telefono1: string;
+    telefono2: string;
+}
+
+/** Datos que se pueden cambiar de un beneficiario existente. */
+export interface BeneficiarioCambio {
+    nombre: string;
+    idParentezco: number;
+    porcentaje: number;
 }
 
 /** Resumen de un estado de cuenta (primer resultado de sp_ConsultarMovimientosEstado). */
@@ -97,7 +154,7 @@ export class ApiError extends Error {
 }
 
 interface OpcionesPedido {
-    metodo?: 'GET' | 'POST';
+    metodo?: 'GET' | 'POST' | 'PUT' | 'DELETE';
     /** Se envía como JSON en el cuerpo del pedido. */
     cuerpo?: unknown;
     /** IdUsuario de la sesión; se manda en el header X-Usuario-Id. */
@@ -178,4 +235,47 @@ export function listarEstados(idUsuario: number, numeroCuenta: string): Promise<
  */
 export function obtenerDetalleEstado(idUsuario: number, idEstado: number): Promise<DetalleEstado> {
     return pedir<DetalleEstado>(`/estados/${idEstado}`, { idUsuario });
+}
+
+/** Parentescos y tipos de documento para llenar las listas del formulario. */
+export function obtenerCatalogosBeneficiario(): Promise<CatalogosBeneficiario> {
+    return pedir<CatalogosBeneficiario>('/catalogos/beneficiario');
+}
+
+/**
+ * Devuelve los beneficiarios activos de una cuenta.
+ * Si la cuenta no es del usuario, lanza ApiError con status 403.
+ */
+export function listarBeneficiarios(idUsuario: number, numeroCuenta: string): Promise<Beneficiario[]> {
+    return pedir<Beneficiario[]>(`/cuentas/${encodeURIComponent(numeroCuenta)}/beneficiarios`, { idUsuario });
+}
+
+/**
+ * Agrega un beneficiario a la cuenta. La base rechaza el pedido (ApiError 400)
+ * si algún dato es inválido o si la cuenta ya tiene 3 beneficiarios.
+ */
+export function agregarBeneficiario(
+    idUsuario: number,
+    numeroCuenta: string,
+    datos: BeneficiarioNuevo,
+): Promise<{ IdBeneficiario: number }> {
+    return pedir(`/cuentas/${encodeURIComponent(numeroCuenta)}/beneficiarios`, {
+        metodo: 'POST',
+        cuerpo: datos,
+        idUsuario,
+    });
+}
+
+/** Cambia el nombre, el parentesco o el porcentaje de un beneficiario. */
+export function actualizarBeneficiario(
+    idUsuario: number,
+    idBeneficiario: number,
+    datos: BeneficiarioCambio,
+): Promise<void> {
+    return pedir<void>(`/beneficiarios/${idBeneficiario}`, { metodo: 'PUT', cuerpo: datos, idUsuario });
+}
+
+/** Elimina un beneficiario (eliminación lógica: queda inactivo con fecha de desactivación). */
+export function eliminarBeneficiario(idUsuario: number, idBeneficiario: number): Promise<void> {
+    return pedir<void>(`/beneficiarios/${idBeneficiario}`, { metodo: 'DELETE', idUsuario });
 }

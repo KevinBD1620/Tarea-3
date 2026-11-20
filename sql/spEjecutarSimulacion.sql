@@ -38,3 +38,18 @@ BEGIN
     END
 END
 GO
+-- Resumen de lo que hay en la base después de la simulación.
+-- Lo usan cargar.py (al terminar la carga) y /api/health (prueba de conexión).
+CREATE OR ALTER PROCEDURE dbo.sp_ResumenSimulacion
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT DB_NAME() AS BaseDatos,
+           (SELECT COUNT(*) FROM dbo.ProcesoFecha WHERE FlagCompleta = 1) AS FechasProcesadas,
+           (SELECT COUNT(*) FROM dbo.Cuenta) AS Cuentas,
+           (SELECT COUNT(*) FROM dbo.EstadoCuenta) AS EstadosCuenta,
+           (SELECT COUNT(*) FROM dbo.Movimiento) AS Movimientos,
+           (SELECT COUNT(*) FROM dbo.Usuario) AS Usuarios;
+END
+GO

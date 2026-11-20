@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pyodbc
 
-from app.db import conexion, ejecutar_sp, filas, mensaje_error_sql
+from app.db import ejecutar_sp, mensaje_error_sql
 
 XML_DIR = Path(__file__).resolve().parent.parent / "XML"
 
@@ -34,13 +34,7 @@ def main() -> int:
         ejecutar_sp("dbo.sp_EjecutarSimulacion", inOperacionesXml=leer_xml("OperacionesTarea3.xml"))
         print(f"Simulación terminada en {time.perf_counter() - inicio:.1f} s")
 
-        with conexion() as con:
-            [resumen] = filas(con.execute("""
-                SELECT (SELECT COUNT(*) FROM dbo.ProcesoFecha WHERE FlagCompleta = 1) AS FechasProcesadas,
-                       (SELECT COUNT(*) FROM dbo.Cuenta) AS Cuentas,
-                       (SELECT COUNT(*) FROM dbo.EstadoCuenta) AS EstadosCuenta,
-                       (SELECT COUNT(*) FROM dbo.Movimiento) AS Movimientos,
-                       (SELECT COUNT(*) FROM dbo.Usuario) AS Usuarios"""))
+        [[resumen]] = ejecutar_sp("dbo.sp_ResumenSimulacion")
         for clave, valor in resumen.items():
             print(f"  {clave:<17} {valor}")
         return 0

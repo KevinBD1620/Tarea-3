@@ -11,7 +11,8 @@ export type Ruta =
     | { pantalla: 'login' }
     | { pantalla: 'cuentas' }
     | { pantalla: 'estados'; numeroCuenta: string }
-    | { pantalla: 'detalle'; numeroCuenta: string; idEstado: number };
+    | { pantalla: 'detalle'; numeroCuenta: string; idEstado: number }
+    | { pantalla: 'beneficiarios'; numeroCuenta: string };
 
 /** Arma el hash de cada pantalla, para usarlo en enlaces (href) o en navegar(). */
 export const rutas = {
@@ -20,6 +21,7 @@ export const rutas = {
     estados: (numeroCuenta: string) => `#/cuentas/${encodeURIComponent(numeroCuenta)}`,
     detalle: (numeroCuenta: string, idEstado: number) =>
         `#/cuentas/${encodeURIComponent(numeroCuenta)}/estados/${idEstado}`,
+    beneficiarios: (numeroCuenta: string) => `#/cuentas/${encodeURIComponent(numeroCuenta)}/beneficiarios`,
 };
 
 /**
@@ -28,6 +30,7 @@ export const rutas = {
  *   #/cuentas                        → lista de cuentas
  *   #/cuentas/11000001               → estados de esa cuenta
  *   #/cuentas/11000001/estados/28    → detalle del estado 28
+ *   #/cuentas/11000001/beneficiarios → beneficiarios de esa cuenta
  * Cualquier ruta desconocida lleva a la lista de cuentas
  * (y main.ts manda al login si no hay sesión).
  */
@@ -40,6 +43,7 @@ export function leerRuta(hash: string = location.hash): Ruta {
         if (partes[2] === 'estados' && Number.isInteger(idEstado) && idEstado > 0) {
             return { pantalla: 'detalle', numeroCuenta, idEstado };
         }
+        if (partes[2] === 'beneficiarios') return { pantalla: 'beneficiarios', numeroCuenta };
         return { pantalla: 'estados', numeroCuenta };
     }
     return { pantalla: 'cuentas' };

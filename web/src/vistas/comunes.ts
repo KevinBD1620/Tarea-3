@@ -49,6 +49,30 @@ export function manejarSesionVencida(error: unknown): boolean {
     return false;
 }
 
+/**
+ * Pestañas de las pantallas de una cuenta: "Estados de cuenta" y "Beneficiarios".
+ * `activa` marca la pestaña de la pantalla actual (aria-current="page").
+ */
+export function crearPestanasCuenta(numeroCuenta: string, activa: 'estados' | 'beneficiarios'): HTMLElement {
+    const pestana = (clave: 'estados' | 'beneficiarios', texto: string, href: string) =>
+        h(
+            'a',
+            {
+                class: `pestanas__item${clave === activa ? ' pestanas__item--activa' : ''}`,
+                href,
+                'aria-current': clave === activa ? 'page' : null,
+            },
+            texto,
+        );
+
+    return h(
+        'nav',
+        { class: 'pestanas', 'aria-label': 'Secciones de la cuenta' },
+        pestana('estados', 'Estados de cuenta', rutas.estados(numeroCuenta)),
+        pestana('beneficiarios', 'Beneficiarios', rutas.beneficiarios(numeroCuenta)),
+    );
+}
+
 /** Saca un texto legible de cualquier error, para mostrarlo en pantalla. */
 export function textoError(error: unknown): string {
     return error instanceof Error ? error.message : 'Ocurrió un error inesperado.';

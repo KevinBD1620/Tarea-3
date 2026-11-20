@@ -13,6 +13,7 @@ import { reemplazarContenido } from './dom.ts';
 import { crearLayoutLogin, crearLayoutPortal } from './layout.ts';
 import { leerRuta, navegar, rutas } from './navegacion.ts';
 import { obtenerSesion } from './sesion.ts';
+import { crearVistaBeneficiarios } from './vistas/beneficiarios.ts';
 import { crearVistaCuentas } from './vistas/cuentas.ts';
 import { crearVistaDetalle } from './vistas/detalle.ts';
 import { crearVistaEstados } from './vistas/estados.ts';
@@ -54,6 +55,10 @@ function dibujar(): void {
                 app,
                 crearLayoutPortal(crearVistaDetalle(usuario, ruta.numeroCuenta, ruta.idEstado), usuario),
             );
+            break;
+        case 'beneficiarios':
+            document.title = `Beneficiarios · Cuenta ${ruta.numeroCuenta} · ${TITULO_BASE}`;
+            reemplazarContenido(app, crearLayoutPortal(crearVistaBeneficiarios(usuario, ruta.numeroCuenta), usuario));
             break;
     }
     // Al cambiar de pantalla se vuelve arriba, como en una página normal.

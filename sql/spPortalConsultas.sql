@@ -1,12 +1,12 @@
 USE [CuentaAhorrosDB];
 GO
--- 09_sp_portal_consultas.sql
+-- spPortalConsultas.sql
 -- Consultas del portal del cliente. Un usuario ve solo las cuentas que tiene en
 -- UsuarioPuedeVer (el administrador ve todas).
 --   1. sp_ListarCuentasUsuario        -> elegir una cuenta
 --   2. sp_ConsultarEstadosCuenta      -> estados de cuenta, del más reciente al más antiguo
 --   3. sp_ConsultarMovimientosEstado  -> resumen del estado + movimientos cronológicos
--- sp_Login, sp_Logout y sp_GuardarBeneficiarios son los de la Tarea 2.
+-- El login está en spLogin.sql y la edición de beneficiarios en spBeneficiarios.sql.
 
 CREATE OR ALTER PROCEDURE dbo.sp_ListarCuentasUsuario
     @inIdUsuario INT
@@ -43,12 +43,18 @@ BEGIN
     FROM dbo.TipoOperacion AS t
     WHERE t.Nombre = 'Consultar estado de cuenta';
 
+    -- Además de los saldos, los acumuladores que pide la TP2 para cada línea.
     SELECT ec.Id AS IdEstadoCuenta,
            ec.FechaInicio,
            ec.FechaFin,
            ec.SaldoInicial,
            ec.SaldoFinal,
-           ec.SaldoMinimo
+           ec.SaldoMinimo,
+           ec.InteresesAcumulados,
+           ec.CantRetiros,
+           ec.CantDepositos,
+           ec.CantSinpeEntrantes,
+           ec.CantSinpeSalientes
     FROM dbo.EstadoCuenta AS ec
     INNER JOIN dbo.Cuenta AS c ON c.Id = ec.IdCuenta
     WHERE c.NumeroCuenta = @inNumeroCuenta

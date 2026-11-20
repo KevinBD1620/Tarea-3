@@ -114,7 +114,7 @@ CREATE TABLE dbo.Cuenta
         FOREIGN KEY (IdTipoCuentaAhorro) REFERENCES dbo.TipoCuentaAhorro (Id)
 );
 GO
--- Activo/FechaDesactivacion implementan la eliminación lógica que pide la spec.
+-- FlagActivo/FechaDesactivacion implementan la eliminación lógica que pide la spec.
 
 CREATE TABLE dbo.Beneficiario
 (
@@ -123,7 +123,7 @@ CREATE TABLE dbo.Beneficiario
     IdPersona           INT NOT NULL,
     IdParentezco        INT NOT NULL,
     Porcentaje          INT NOT NULL,
-    Activo              BIT NOT NULL DEFAULT 1,
+    FlagActivo          BIT NOT NULL DEFAULT 1,
     FechaDesactivacion  DATE NULL,
     CONSTRAINT PK_Beneficiario PRIMARY KEY (Id),
     CONSTRAINT FK_Beneficiario_Cuenta

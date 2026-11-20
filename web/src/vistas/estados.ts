@@ -13,7 +13,14 @@ import { h, reemplazarContenido } from '../dom.ts';
 import { formatearFecha, formatearMonto, formatearPeriodo, formatearVariacion } from '../formato.ts';
 import { activarMasonry } from '../masonry.ts';
 import { rutas } from '../navegacion.ts';
-import { manejarSesionVencida, mensajeCargando, mensajeError, mensajeVacio, textoError } from './comunes.ts';
+import {
+    crearPestanasCuenta,
+    manejarSesionVencida,
+    mensajeCargando,
+    mensajeError,
+    mensajeVacio,
+    textoError,
+} from './comunes.ts';
 
 /**
  * Crea la pantalla de estados de una cuenta. Se devuelve de inmediato con
@@ -32,6 +39,7 @@ export function crearVistaEstados(usuario: Usuario, numeroCuenta: string): HTMLE
         { class: 'pantalla' },
         h('a', { class: 'volver', href: rutas.cuentas() }, '← Mis cuentas'),
         titulo,
+        crearPestanasCuenta(numeroCuenta, 'estados'),
         zona,
     );
 
@@ -111,7 +119,8 @@ function mostrarEstados(zona: HTMLElement, estados: EstadoCuenta[], cuenta: Cuen
 
 /**
  * Tarjeta de un estado de cuenta: período, saldo final, cuánto cambió el
- * saldo, saldo inicial y saldo mínimo. Toda la tarjeta es un enlace a la
+ * saldo, saldo inicial, saldo mínimo, intereses acumulados y la cantidad de
+ * retiros, depósitos y Sinpe entrantes y salientes. Toda la tarjeta es un enlace a la
  * pantalla de detalle con los movimientos de ese estado.
  *
  * `enCurso` marca el estado más reciente: su saldo final es el saldo a la
@@ -149,6 +158,11 @@ function crearTarjetaEstado(estado: EstadoCuenta, cuenta: Cuenta, enCurso: boole
             { class: 'datos' },
             h('div', {}, h('dt', {}, 'Saldo inicial'), h('dd', { class: 'monto' }, formatearMonto(estado.SaldoInicial, moneda))),
             h('div', {}, h('dt', {}, 'Saldo mínimo'), h('dd', { class: 'monto' }, formatearMonto(estado.SaldoMinimo, moneda))),
+            h('div', {}, h('dt', {}, 'Intereses acumulados'), h('dd', { class: 'monto' }, formatearMonto(estado.InteresesAcumulados, moneda))),
+            h('div', {}, h('dt', {}, 'Retiros'), h('dd', {}, String(estado.CantRetiros))),
+            h('div', {}, h('dt', {}, 'Depósitos'), h('dd', {}, String(estado.CantDepositos))),
+            h('div', {}, h('dt', {}, 'Sinpe entrantes'), h('dd', {}, String(estado.CantSinpeEntrantes))),
+            h('div', {}, h('dt', {}, 'Sinpe salientes'), h('dd', {}, String(estado.CantSinpeSalientes))),
         ),
         h('span', { class: 'tarjeta__accion', 'aria-hidden': 'true' }, 'Ver movimientos →'),
     );
