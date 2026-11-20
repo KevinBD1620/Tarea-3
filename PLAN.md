@@ -46,12 +46,15 @@ Para revisar en los días 2 y 3:
 
 ## Día 3 – 20 nov: verificación y entrega
 
-- [ ] Revisar resultados de la simulación contra las reglas del enunciado:
+- [x] Revisar resultados de la simulación contra las reglas del enunciado:
       intereses (tasa anual / 12 sobre saldo mínimo), comisiones por exceso ATM y
       ventana, multa por saldo mínimo, cargo mensual, comisión Sinpe por exceso diario,
       comprobantes según `flagGeneraComprobante`.
-- [ ] Probar control del proceso masivo: no correr dos veces, fecha saltada,
-      reinicio desde la última operación procesada (Cuatro).
-- [ ] Probar que el trigger abre el primer estado de cuenta (Tres.3).
-- [ ] Script único de instalación en orden + README con cómo correr todo.
-- [ ] Commit final y entrega.
+- [x] Probar control del proceso masivo (Cuatro), en una base de prueba aparte:
+      fecha ya procesada se rechaza (54001), fecha saltada se rechaza (54002),
+      un movimiento inválido detiene la fecha y al corregirlo se retoma desde el
+      siguiente movimiento sin repetir los aplicados, la simulación retoma desde la
+      fecha pendiente y repetirla no agrega movimientos.
+- [x] Probar que el trigger abre el primer estado de cuenta (Tres.3).
+- [x] Script único de instalación (`sql/instalar.sql`), probado desde cero, y README.
+- [x] Commit final. Falta la entrega.

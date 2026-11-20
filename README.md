@@ -25,8 +25,18 @@ PLAN.md Plan de trabajo por día
 
 ## 1. Crear la base de datos
 
-Ejecutar los scripts **en este orden**, conectado a la instancia local
-(con SSMS o con `sqlcmd`). `creaTablas.sql` falla a propósito si la base ya tiene tablas.
+La forma más simple es correr `sql/instalar.sql`, que ejecuta todos los scripts en orden.
+Desde la **raíz del proyecto**:
+
+```bash
+sqlcmd -S localhost -E -C -b -f 65001 -i sql/instalar.sql
+```
+
+`-f 65001` es necesario para que las tildes de los SPs se instalen bien. En SSMS se puede
+abrir `sql/instalar.sql` con *Query > SQLCMD Mode* activado. `creaTablas.sql` falla a
+propósito si la base ya tiene tablas, así que esto es para una base nueva.
+
+Si se prefiere correr los scripts uno por uno, el orden es este:
 
 | # | Script | Contenido |
 |---|--------|-----------|
@@ -41,11 +51,6 @@ Ejecutar los scripts **en este orden**, conectado a la instancia local
 | 9 | `sql/spPortalConsultas.sql` | Consultas del portal |
 | 10 | `sql/spLogin.sql` | `sp_Login`, `sp_Logout` |
 
-Desde Git Bash, en la raíz del proyecto:
-
-```bash
-for f in crearBase creaTablas trigger cargarXML spAplicarMovimiento spAbrirCerrarCuenta spFecha spEjecutarSimulacion spPortalConsultas spLogin; do sqlcmd -S localhost -E -C -b -i "sql/$f.sql" || break; done
-```
 
 ## 2. Configurar la conexión de la API
 
@@ -88,6 +93,17 @@ Esto carga `XML/CatalogosTarea3.xml` y procesa `XML/OperacionesTarea3.xml` fecha
 Se puede correr varias veces: las fechas ya completas no se vuelven a procesar,
 y si una corrida se cae, la siguiente retoma desde donde quedó.
 
+### Control del proceso masivo
+
+- Cada fecha queda registrada en `ProcesoFecha`; una fecha completa no se vuelve a
+  procesar (`sp_ProcesarFecha` lanza el error 54001).
+- No se puede procesar una fecha si la anterior no está completa (error 54002);
+  `sp_EjecutarSimulacion` siempre empieza por la primera fecha pendiente.
+- Cada movimiento se aplica en su propia transacción junto con
+  `ProcesoFecha.UltimaSecProcesada`. Si una fecha falla a medias, al volver a
+  correrla se retoma desde el movimiento siguiente al último aplicado, sin repetir
+  los anteriores.
+
 ## 5. Levantar la API y el portal
 
 En dos terminales. La API, desde `api/`:
@@ -110,6 +126,15 @@ npm run dev
 
 Los usuarios y sus claves vienen en los nodos `<Usuario>` de `XML/OperacionesTarea3.xml`.
 
+### Pantallas del portal
+
+| Ruta | Pantalla |
+|------|----------|
+| `#/login` | Inicio de sesión |
+| `#/cuentas` | Cuentas que el usuario puede consultar |
+| `#/cuentas/:numero` | Estados de cuenta, del más reciente al más antiguo |
+| `#/cuentas/:numero/estados/:id` | Detalle: saldos, operaciones ATM/cajero humano/Sinpe y movimientos |
+
 ## Endpoints de la API
 
 Todos menos `login` y `health` requieren el header `X-Usuario-Id` con el `IdUsuario`
@@ -131,6 +156,8 @@ que devuelve el login.
 - **`Login failed`**: tu usuario de Windows no tiene acceso a la instancia.
 - **`CuentaAhorrosDB ya contiene tablas`**: `creaTablas.sql` se corre sobre una base vacía.
   Para reinstalar, borra la base y vuelve al paso 1.
+- **Tildes dañadas en mensajes o descripciones ("Comisi�n")**: los scripts se instalaron
+  con `sqlcmd` sin `-f 65001`. Vuelve a correr los scripts de los SPs con esa opción.
 - **`ModuleNotFoundError: No module named 'pyodbc'`** (o `fastapi`): se está usando el Python
   global en vez del entorno virtual. Usa `.venv/Scripts/python` desde `api/`.
 - **El portal no llega a la API**: revisa que la API esté corriendo en el puerto 8000 y
